@@ -1,10 +1,16 @@
 # PROJECT BRIEF --- Webová aplikace pro dětské D&D
 
-**Verze:** 1.1.24
+**Verze:** 1.1.25
 **Stav dokumentu:** aktualizovaný scope a přijatá rozhodnutí pro MVP\
 **Pravidlový základ:** D&D 5e (2014)\
 **Cílová skupina:** přibližně 10 uživatelů\
 **Deadline první hratelné verze:** přibližně 20 dní od zahájení vývoje
+
+### Změny ve verzi 1.1.25
+
+- GUIDE-01, GUIDE-02A a GUIDE-02B jsou dokončené a akceptované: Studijní příručka má kategorie Úrovně, obecný obsah první úrovně a rozbalitelné schopnosti první úrovně u Barbara, Bojovníka, Mnicha a Tuláka; proběhly rozšířené strukturální a obsahové regresní testy a obsahové opravy těchto povolání,
+- AUDIT-01 a ANALYSIS-01 nepotvrdily chyby v kontrolovaných základních herních výpočtech, audit pravidlového obsahu však není úplný; Expertise současná implementace nepodporuje a Studentský průkaz i Studijní panel používají společnou výpočetní logiku dovedností,
+- schválené rozšíření dovedností s režimy Proficiency/Expertise, počítadlem zdatností a výukovou nápovědou je plánované s prioritou **Důležité**, nikoli hotová funkce; doplněn související backlog GUIDE-02C až GUIDE-02F a EXPERTISE/SKILL-COUNT/GUIDE-SKILL/RULES-TEST tickety.
 
 ### Změny ve verzi 1.1.24
 
@@ -719,6 +725,20 @@ jejich persistence a navázaného oprávnění. Dřívější pracovní větev
 `feature/character-skills` je historická a není popisem aktuálního stavu.
 Existující výpočty se neodstraňují.
 
+AUDIT-01 a ANALYSIS-01 v kontrolovaných základních herních výpočtech
+nepotvrdily chyby. Audit pravidlového obsahu zatím není úplný. Expertise
+není v současné implementaci podporována; Studentský průkaz a Studijní panel
+používají společnou výpočetní logiku dovedností.
+
+Schválený směr rozšíření dovedností zachovává všech 18 dovedností a ruční
+výběr zdatností bez kontroly limitu podle povolání nebo evidence původu.
+Každá dovednost má právě jeden stav: bez zdatnosti (modifikátor vlastnosti),
+Proficiency (modifikátor + bonus zdatnosti) nebo Expertise (modifikátor +
+dvojnásobný bonus zdatnosti). Výsledné bonusy se mají automaticky přepočítat
+při změně vlastnosti, úrovně nebo stavu; duplicitní běžná zdatnost sama
+Expertise nevytvoří. Tento směr je schválený k implementaci, nikoli již
+implementovaný.
+
 V aktuálním MVP se proficiency u **záchranných hodů** automaticky odvozuje z
 `class_code` podle základních povolání D&D 5e 2014. Pro saves proto
 neukládáme šest samostatných booleanů a dítě proficiency ručně nezaškrtává.
@@ -889,6 +909,11 @@ krátké dětské kartičky a rozbalitelné podrobnosti.
 Nápověda k mechanikám se zpřístupňuje stejnými přepínači jako příslušné
 části průkazu. Nová pravidla dalších úrovní se doplňují ručně podle
 průběhu hry, bez automatického odemykání.
+
+Dokončený obsah první úrovně zahrnuje obecný úvod a rozbalitelné schopnosti
+u Barbara, Bojovníka, Mnicha a Tuláka. GUIDE-01, GUIDE-02A a GUIDE-02B byly
+ověřeny rozšířenými strukturálními a obsahovými regresními testy; součástí
+akceptace byly také dokončené obsahové opravy těchto čtyř povolání.
 
 První obsah ras používá jednotnou strukturu:
 
@@ -1653,8 +1678,9 @@ již existujících funkčních mechanik ani výpočtů používaných jinými f
 16. ruční AC + poznámka,
 17. schopnosti jako název + poznámka,
 18. XP + level a jednoduchý threshold hint; změna levelu zůstává ruční,
-19. plánovanou Studijní příručku podle §14; její implementace není
-    podmínkou aktuálního MVP,
+19. Studijní příručku podle §14 s implementovanou a ověřenou první úrovní
+    obsahu; další mechanická vysvětlení zůstávají schváleným směrem mimo
+    povinné MVP,
 20. Inventář jako jedno volné textové pole; dítě edituje, Vedoucí čte read-only,
 21. samostatné Příběhové pozadí a Studentský sešit; sešit je jedno volné textové pole pro herní poznámky, dítě jej edituje, Vedoucí čte read-only,
 22. základní Markdown pro Inventář a Studentský sešit v rozsahu §15,
@@ -1817,6 +1843,13 @@ SQL integrační testy, které nebyly provedeny, nejsou označeny jako úspěšn
 Studijní příručka má implementovanou a ověřenou první sadu 33 témat
 (8 ras, 12 povolání a 13 zázemí). Další mechanická vysvětlení podle §14
 zůstávají schváleným, zatím neimplementovaným směrem.
+GUIDE-01, GUIDE-02A a GUIDE-02B jsou dokončené a akceptované včetně
+automatických testů a manuální kontroly; zahrnují kategorie Úrovně, obecný
+obsah první úrovně, rozbalitelné schopnosti první úrovně u Barbara,
+Bojovníka, Mnicha a Tuláka a související obsahové opravy.
+AUDIT-01 a ANALYSIS-01 nepotvrdily chyby v kontrolovaných základních
+výpočtech, ale audit pravidlového obsahu není úplný. Expertise není
+implementována a zůstává plánovaným rozšířením.
 Herní obrazovka podle §39 čeká na samostatnou fázi. Ostatní otevřené
 úkoly MVP a jejich priority se nemění.
 
@@ -1934,6 +1967,21 @@ na serverovou autorizaci Studentského průkazu zůstává zachován.
 Dovednosti jsou implementované v `main` a jejich UI a výpočty jsou
 mergnuté. Dřívější pracovní větev `feature/character-skills` se už
 neuvádí jako rozpracovaný stav.
+
+Rozšíření dovedností na stavy Proficiency/Expertise, informativní počítadlo
+zdatností a výukovou nápovědu má prioritu **Důležité**. Naplánované tickety:
+
+- EXPERTISE-01 – Datový model a persistence,
+- EXPERTISE-02 – Výpočty a testy,
+- EXPERTISE-03 – Nastavení stavů v UI,
+- SKILL-COUNT-01 – Počítadlo zdatností,
+- GUIDE-SKILL-01 – Výukový obsah,
+- GUIDE-SKILL-02 – Legenda a kontextová nápověda,
+- RULES-TEST-01 – Rozšíření pravidlových testů,
+- GUIDE-CONTENT-AUDIT – Dokončení obsahového auditu,
+- GUIDE-02C až GUIDE-02F – Zbývajících osm povolání a závěrečná kontrola.
+
+Tyto tickety nepředstavují hotovou podporu Expertise ani změnu MVP.
 
 Spell sloty podle §18 jsou implementované a ověřené. Katalog kouzel,
 filtrování a úplné herní karty zůstávají **Později**; úplná pravidlová
@@ -2082,6 +2130,10 @@ Tento vizuální jazyk je globální směr pro:
 
 Samotný **map-space je herní obsah**. Nemá se kvůli vizuálnímu sjednocení
 přebarvovat, filtrovat ani měnit jeho souřadnicová či drag logika.
+
+Studijní příručka má po GUIDE-01, GUIDE-02A a GUIDE-02B dokončené a
+akceptované první úrovně obsahu; další vizuální nebo obsahové rozšiřování se
+řídí §14 a backlogem v §35.
 
 Styl se zavádí postupně:
 
