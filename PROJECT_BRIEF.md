@@ -1,10 +1,22 @@
 # PROJECT BRIEF --- Webová aplikace pro dětské D&D
 
-**Verze:** 1.1.24
+**Verze:** 1.1.26
 **Stav dokumentu:** aktualizovaný scope a přijatá rozhodnutí pro MVP\
 **Pravidlový základ:** D&D 5e (2014)\
 **Cílová skupina:** přibližně 10 uživatelů\
 **Deadline první hratelné verze:** přibližně 20 dní od zahájení vývoje
+
+### Změny ve verzi 1.1.26
+
+- dokončeny EXPERTISE-01/02/03, EXPERTISE-ACTIVATION-01, SKILL-COUNT-01, GUIDE-SKILL-01 včetně oprav GUIDE-SKILL-01-FIX-01/02 a GUIDE-SKILL-02 včetně GUIDE-SKILL-02-FIX-01,
+- dovednosti používají třístavový model, počítadlo zdatností a kontextovou výukovou nápovědu; akceptace EXPERTISE proběhla 18/18 PASS, SKILL-COUNT-01 byl manuálně ověřen, retesty FIX-02 6/6 a FIX-01 9/9 PASS,
+- aktualizována persistence `skill_proficiencies`, obsah Studijní příručky a stav roadmapy; RULES-TEST-01, GUIDE-CONTENT-AUDIT a GUIDE-02C–F zůstávají otevřené.
+
+### Změny ve verzi 1.1.25
+
+- GUIDE-01, GUIDE-02A a GUIDE-02B jsou dokončené a akceptované: Studijní příručka má kategorie Úrovně, obecný obsah první úrovně a rozbalitelné schopnosti první úrovně u Barbara, Bojovníka, Mnicha a Tuláka; proběhly rozšířené strukturální a obsahové regresní testy a obsahové opravy těchto povolání,
+- AUDIT-01 a ANALYSIS-01 nepotvrdily chyby v kontrolovaných základních herních výpočtech, audit pravidlového obsahu však nebyl úplný; Expertise tehdy současná implementace nepodporovala a Studentský průkaz i Studijní panel používaly společnou výpočetní logiku dovedností,
+- schválené rozšíření dovedností bylo tehdy plánované s prioritou **Důležité**; backlog EXPERTISE/SKILL-COUNT/GUIDE-SKILL/RULES-TEST byl následně aktualizován verzí 1.1.26.
 
 ### Změny ve verzi 1.1.24
 
@@ -719,6 +731,47 @@ jejich persistence a navázaného oprávnění. Dřívější pracovní větev
 `feature/character-skills` je historická a není popisem aktuálního stavu.
 Existující výpočty se neodstraňují.
 
+AUDIT-01 a ANALYSIS-01 v kontrolovaných základních herních výpočtech
+nepotvrdily chyby; úplný audit pravidlového obsahu zůstává otevřený.
+Studentský průkaz a Studijní panel používají společnou výpočetní logiku
+dovedností.
+
+Existující JSONB pole `characters.skill_proficiencies` používá číselné stavy:
+
+- `0` — bez zdatnosti,
+- `1` — zdatnost (Proficiency),
+- `2` — Kvalifikace (Expertise).
+
+Neuvedená dovednost odpovídá stavu `0`. Nevznikla nová tabulka ani další
+databázový sloupec. Migrace `20261126120000_skill_expertise_states.sql` byla
+ručně nasazena 30. 11. 2026; kontrolní dotazy potvrdily zachování 12 tehdy
+existujících postav, validaci stavů, odmítnutí boolean/neplatných/neznámých
+hodnot, obě varianty RPC a očekávaná oprávnění. Nový zápis vyžaduje marker
+`states-v1`; starý RPC kontrakt zápis bez markeru odmítá. Klient čte původní
+boolean i číselné hodnoty bez automatického ukládání při načtení a bez
+boolean fallbacku.
+
+Výsledný bonus dovednosti je:
+
+`modifikátor vlastnosti + bonus zdatnosti × stav dovednosti`
+
+Výpočet je společný pro Studentský průkaz a Studijní panel. Stavy se v editaci
+přepínají v pořadí `0 → 1 → 2 → 0` a bonusy se aktualizují okamžitě. Stav `1`
+zobrazuje modrou tečku `●`, stav `2` dvě modré tečky `●●` a stav `0` prázdný
+kroužek `○`. Studijní panel a náhled Vedoucího zůstávají read-only.
+
+Hráč má ručně k dispozici všech 18 dovedností. Aplikace nekontroluje počet
+zdatností, neeviduje jejich původ a nepřiděluje je automaticky podle povolání,
+rasy ani zázemí; duplicitní běžná zdatnost sama nevytváří Kvalifikaci.
+Záchranné hody zůstávají samostatné a automaticky odvozené podle povolání,
+nástrojové zdatnosti aplikace automaticky nepočítá a hod kostkou i přičtení
+výsledného bonusu provádí hráč.
+
+Studentský průkaz zobrazuje informativní počítadlo celkového počtu zdatných
+dovedností a počtu dovedností s Kvalifikací. Stavy `1` a `2` se do celkového
+počtu započítávají jednou; počty se neukládají do databáze, aktualizují se
+okamžitě a počítadlo není součástí Studijního panelu.
+
 V aktuálním MVP se proficiency u **záchranných hodů** automaticky odvozuje z
 `class_code` podle základních povolání D&D 5e 2014. Pro saves proto
 neukládáme šest samostatných booleanů a dítě proficiency ručně nezaškrtává.
@@ -889,6 +942,28 @@ krátké dětské kartičky a rozbalitelné podrobnosti.
 Nápověda k mechanikám se zpřístupňuje stejnými přepínači jako příslušné
 části průkazu. Nová pravidla dalších úrovní se doplňují ručně podle
 průběhu hry, bez automatického odemykání.
+
+Dokončený obsah první úrovně zahrnuje obecný úvod a rozbalitelné schopnosti
+u Barbara, Bojovníka, Mnicha a Tuláka. GUIDE-01, GUIDE-02A a GUIDE-02B byly
+ověřeny rozšířenými strukturálními a obsahovými regresními testy; součástí
+akceptace byly také dokončené obsahové opravy těchto čtyř povolání.
+
+Záložka **Mechaniky** obsahuje Vlastnosti a záchranné hody, Bonus zdatnosti,
+Dovednosti a zdatnost a Spell slots. Aktuální obsah vysvětluje všech šest
+vlastností a modifikátorů, bonus zdatnosti podle úrovně, záchranné hody a
+počáteční zdatnosti ve všech 12 povoláních, význam modré tečky, všech 18
+dovedností s příklady, rozdíl mezi zdatností a Kvalifikací, zdroje a výběr
+zdatností, informativní počítadlo a použití vypočítaných bonusů při hraní.
+Vysvětluje také, co počítá aplikace a co dopočítává hráč. Kapitoly zobrazují
+obsah přímo po otevření bez redundantních rozbalovacích panelů; u Tuláka je
+aktualizovaná informace o podpoře Expertise.
+
+Kontextové informační ikony u Vlastností a záchranných hodů, Bonusu zdatnosti
+a Dovedností otevírají přímo odpovídající kapitolu příručky. Zachovávají
+řízenou viditelnost, editaci a rozepsané změny; otevření příručky samo nic
+nezapisuje. Legenda vysvětluje modrou tečku, všechny tři stavy dovedností a
+na desktopu nezabírá samostatnou buňku gridu vlastností. Příručka zůstává
+dostupná pouze ve Studentském průkazu, nikoli přímo na herní obrazovce.
 
 První obsah ras používá jednotnou strukturu:
 
@@ -1653,8 +1728,9 @@ již existujících funkčních mechanik ani výpočtů používaných jinými f
 16. ruční AC + poznámka,
 17. schopnosti jako název + poznámka,
 18. XP + level a jednoduchý threshold hint; změna levelu zůstává ruční,
-19. plánovanou Studijní příručku podle §14; její implementace není
-    podmínkou aktuálního MVP,
+19. Studijní příručku podle §14 s implementovanou a ověřenou první úrovní
+    obsahu; další mechanická vysvětlení zůstávají schváleným směrem mimo
+    povinné MVP,
 20. Inventář jako jedno volné textové pole; dítě edituje, Vedoucí čte read-only,
 21. samostatné Příběhové pozadí a Studentský sešit; sešit je jedno volné textové pole pro herní poznámky, dítě jej edituje, Vedoucí čte read-only,
 22. základní Markdown pro Inventář a Studentský sešit v rozsahu §15,
@@ -1815,8 +1891,16 @@ Schopnosti, společnou řízenou viditelnost, mobilní úpravy, databázový zá
 Dovedností a bezpečnostní opravy přístupu k postavám a portrétům.
 SQL integrační testy, které nebyly provedeny, nejsou označeny jako úspěšné.
 Studijní příručka má implementovanou a ověřenou první sadu 33 témat
-(8 ras, 12 povolání a 13 zázemí). Další mechanická vysvětlení podle §14
-zůstávají schváleným, zatím neimplementovaným směrem.
+(8 ras, 12 povolání a 13 zázemí) a dokončený obsah dovedností podle §14.
+GUIDE-01, GUIDE-02A a GUIDE-02B jsou dokončené a akceptované včetně
+automatických testů a manuální kontroly; zahrnují kategorie Úrovně, obecný
+obsah první úrovně, rozbalitelné schopnosti první úrovně u Barbara,
+Bojovníka, Mnicha a Tuláka a související obsahové opravy.
+AUDIT-01 a ANALYSIS-01 nepotvrdily chyby v kontrolovaných základních
+výpočtech, ale audit pravidlového obsahu není úplný. Samostatné integrační
+SQL testy nebyly provedeny; persistence byla ověřena manuálně v aplikaci
+připojené k Supabase. Veřejné nasazení kompatibilního frontendu nebylo
+potvrzeno.
 Herní obrazovka podle §39 čeká na samostatnou fázi. Ostatní otevřené
 úkoly MVP a jejich priority se nemění.
 
@@ -1934,6 +2018,19 @@ na serverovou autorizaci Studentského průkazu zůstává zachován.
 Dovednosti jsou implementované v `main` a jejich UI a výpočty jsou
 mergnuté. Dřívější pracovní větev `feature/character-skills` se už
 neuvádí jako rozpracovaný stav.
+
+EXPERTISE-01, EXPERTISE-02, EXPERTISE-03, EXPERTISE-ACTIVATION-01,
+SKILL-COUNT-01, GUIDE-SKILL-01, GUIDE-SKILL-01-FIX-01/02, GUIDE-SKILL-02
+a GUIDE-SKILL-02-FIX-01 jsou dokončené a akceptované. Třístavový model,
+počítadlo, výukový obsah, legenda a kontextové odkazy již nejsou pouze návrhem.
+
+Otevřené zůstávají:
+
+- RULES-TEST-01 – rozšíření pravidlových testů,
+- GUIDE-CONTENT-AUDIT – dokončení obsahového auditu,
+- GUIDE-02C až GUIDE-02F – zbývajících osm povolání a závěrečná kontrola.
+
+Jejich schválený rozsah a priorita se nemění.
 
 Spell sloty podle §18 jsou implementované a ověřené. Katalog kouzel,
 filtrování a úplné herní karty zůstávají **Později**; úplná pravidlová
@@ -2082,6 +2179,10 @@ Tento vizuální jazyk je globální směr pro:
 
 Samotný **map-space je herní obsah**. Nemá se kvůli vizuálnímu sjednocení
 přebarvovat, filtrovat ani měnit jeho souřadnicová či drag logika.
+
+Studijní příručka má po GUIDE-01, GUIDE-02A a GUIDE-02B dokončené a
+akceptované první úrovně obsahu; další vizuální nebo obsahové rozšiřování se
+řídí §14 a backlogem v §35.
 
 Styl se zavádí postupně:
 

@@ -29,7 +29,7 @@ const base = { id, name: 'Eliška', background: null, story_background: null, in
 
 async function page(query, row = base, error = null, leader = false, authorized = true, portraitControl = {}, visibilityRows = [{ section_id: 'abilities', is_visible: true }]) {
   const elements = Object.fromEntries(['home-link', 'load-status', 'student-card', 'character-name', 'character-race', 'subrace-field', 'character-subrace',
-    'skills', 'character-skills', 'skills-status', 'skills-retry', 'features', 'character-features', 'features-form', 'features-form-title', 'feature-name', 'feature-note', 'feature-save', 'feature-cancel', 'feature-error', 'features-status', 'student-pages', 'tab-card', 'tab-spells', 'tab-inventory', 'tab-notes', 'panel-card', 'panel-spells', 'panel-inventory', 'panel-notes', 'spells', 'spell-slots', 'spell-slot-restore', 'spell-slot-adjustments', 'spell-slot-settings', 'spell-slot-settings-rows', 'spell-slot-settings-error', 'spell-slot-settings-close', 'spell-slot-adjustment-save', 'spell-slot-adjustment-reset', 'spell-slot-error', 'spell-slot-status', 'character-spells', 'spells-form', 'spells-form-title', 'spell-english-name', 'spell-czech-name', 'spell-level', 'spell-note', 'spell-save', 'spell-cancel', 'spells-error', 'spells-status', 'game-link', 'game-navigation-status',
+    'skills', 'skills-count', 'skills-expertise-count', 'character-skills', 'skills-status', 'skills-retry', 'features', 'character-features', 'features-form', 'features-form-title', 'feature-name', 'feature-note', 'feature-save', 'feature-cancel', 'feature-error', 'features-status', 'student-pages', 'tab-card', 'tab-spells', 'tab-inventory', 'tab-notes', 'panel-card', 'panel-spells', 'panel-inventory', 'panel-notes', 'spells', 'spell-slots', 'spell-slot-restore', 'spell-slot-adjustments', 'spell-slot-settings', 'spell-slot-settings-rows', 'spell-slot-settings-error', 'spell-slot-settings-close', 'spell-slot-adjustment-save', 'spell-slot-adjustment-reset', 'spell-slot-error', 'spell-slot-status', 'character-spells', 'spells-form', 'spells-form-title', 'spell-english-name', 'spell-czech-name', 'spell-level', 'spell-note', 'spell-save', 'spell-cancel', 'spells-error', 'spells-status', 'game-link', 'game-navigation-status',
     'spell-slot-info', 'spell-add-open', 'spell-form-dialog', 'spell-form-close', 'story-background', 'story-background-toggle', 'story-background-info', 'story-background-dialog', 'story-background-dialog-close', 'character-story-background', 'edit-story-background', 'story-background-status', 'error-story-background', 'story-background-hint', 'story-background-count',
     'notes-hint', 'notes-count', 'notes-help',
     'notes', 'notes-toggle', 'character-notes', 'edit-notes', 'notes-status', 'error-notes',
@@ -174,7 +174,7 @@ async function page(query, row = base, error = null, leader = false, authorized 
       createDocumentFragment: () => node('#document-fragment'),
       querySelector: selector => { assert.ok(elements[selector.slice(1)], selector); return elements[selector.slice(1)]; } },
     console: { error: (...args) => logs.push(args) },
-    getConfig() { configs++; return { SUPABASE_URL: 'https://project.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' }; },
+    getConfig() { configs++; return { SUPABASE_URL: 'https://project.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test', SKILL_STATES_RPC_ENABLED: portraitControl.skillsRpcEnabled !== false }; },
     sdk: { createClient(url, key, options) {
       clients++;
       assert.equal(options.auth.persistSession, false);
@@ -670,40 +670,87 @@ async function page(query, row = base, error = null, leader = false, authorized 
   assert.equal(empty.elements.abilities.hidden, false, 'abilities is shown when the shared setting is true');
   assert.deepEqual(empty.rpcCalls.filter(call => call.name === 'character_section_visibility').length, 1);
   assert.equal(empty.elements.skills.hidden, true, 'missing visibility setting keeps skills hidden');
-  const skillRow = { ...base, level: 5, dex: 14, skill_proficiencies: { stealth: true } };
-  const visibleSkills = await page(`?character_id=${id}`, skillRow, null, false, true, {}, [{ section_id: 'skills', is_visible: true }]);
-  assert.equal(visibleSkills.elements.skills.hidden, false);
-  assert.equal(visibleSkills.elements['character-skills'].children.length, 18);
-  const stealth = visibleSkills.elements['character-skills'].children.find(row => row.children[1].textContent === 'Plížení (Stealth)');
-  assert.equal(stealth.children[0].tagName, 'input');
-  assert.equal(stealth.children[0].checked, true);
-  assert.equal(stealth.children[1].textContent, 'Plížení (Stealth)');
-  assert.equal(stealth.children[2].textContent, 'DEX');
-  assert.equal(stealth.children[3].textContent, '+5');
-  await stealth.children[0].handlers.change();
-  assert.equal(JSON.stringify(visibleSkills.writes.at(-1)), JSON.stringify({ skill_proficiencies: {} }));
-  const untrainedStealth = visibleSkills.elements['character-skills'].children.find(row => row.children[1].textContent === 'Plížení (Stealth)');
-  assert.equal(untrainedStealth.children[0].checked, false);
-  assert.equal(untrainedStealth.children[3].textContent, '+2');
-  visibleSkills.control.error = { code: 'network' };
-  await untrainedStealth.children[0].handlers.change();
-  assert.match(visibleSkills.elements['skills-status'].textContent, /nepodařilo/);
-  assert.equal(visibleSkills.elements['skills-retry'].hidden, false);
-  visibleSkills.control.error = null;
-  await visibleSkills.elements['skills-retry'].handlers.click();
-  assert.equal(visibleSkills.elements['skills-status'].textContent, 'Uloženo');
-  const rapidSkills = await page(`?character_id=${id}`, { ...base, level: 5, dex: 14, skill_proficiencies: { stealth: true } }, null, false, true, {}, [{ section_id: 'skills', is_visible: true }]);
+  const skillRow = { ...base, level: 1, dex: 16, skill_proficiencies: { stealth: true } };
+  const skillVisibility = [{ section_id: 'skills', is_visible: true }];
+  const assertCounts = (view, total, expertise) => {
+    assert.equal(view.elements['skills-count'].textContent, String(total));
+    assert.equal(view.elements['skills-expertise-count'].textContent, String(expertise));
+  };
+  const skillCodes = ['acrobatics','animal_handling','arcana','athletics','deception','history','insight','intimidation','investigation','medicine','nature','perception','performance','persuasion','religion','sleight_of_hand','stealth','survival'];
+  const guideHtml = readFileSync(resolve(__dirname, '../public/character.html'), 'utf8');
+  const skillsMarkup = guideHtml.match(/<section id="skills"[^>]*>([\s\S]*?)<\/section>/)[1];
+  assert.match(skillsMarkup, /id="skills-count"/);
+  assert.match(skillsMarkup, /id="skills-expertise-count"/);
+  assert.doesNotMatch(readFileSync(resolve(__dirname, '../public/game-panel.js'), 'utf8'), /skills-count|skills-expertise-count/);
+  for (const [values,total,expertise] of [
+    [{},0,0], [{stealth:1},1,0], [{stealth:2},1,1],
+    [{acrobatics:1,arcana:1,athletics:1,stealth:2,perception:2},5,2],
+    [Object.fromEntries(skillCodes.map(code=>[code,1])),18,0],
+    [Object.fromEntries(skillCodes.map(code=>[code,2])),18,18],
+    [{stealth:true,perception:true},2,0],
+    [{stealth:2,unknown:2,acrobatics:'2',arcana:-1,athletics:3,perception:null,insight:1.5,history:{},medicine:[],nature:false},1,1],
+  ]) {
+    const counted = await page('?character_id='+id,{...skillRow,skill_proficiencies:values},null,false,true,{},skillVisibility);
+    assertCounts(counted,total,expertise);
+    assert.equal(counted.writes.length,0,'counter never writes on load');
+  }
+  assertCounts(empty,0,0);
+  assert.equal(empty.elements.skills.hidden,true,'counter inherits section visibility');
+  const findSkill = (view, name = 'Plížení (Stealth)') => view.elements['character-skills'].children.find(row => row.children[1].textContent === name);
+  const skillsView = await page('?character_id='+id, { ...skillRow, skill_proficiencies: { stealth: 0, arcana: 2 } }, null, false, true, {}, skillVisibility);
+  assert.equal(skillsView.writes.length, 0);
+  assertCounts(skillsView,1,1);
+  assert.equal(findSkill(skillsView).children[0].tagName,'span');
+  skillsView.elements['edit-toggle'].handlers.click();
+  for (const [state, symbol, bonus] of [[1,'●','+5'],[2,'●●','+7'],[0,'○','+3'],[1,'●','+5'],[2,'●●','+7'],[0,'○','+3']]) {
+    const pending = findSkill(skillsView).children[0].handlers.click();
+    assert.equal(findSkill(skillsView).children[3].textContent, bonus, 'immediate calculation');
+    assertCounts(skillsView,state===0?1:2,state===2?2:1);
+    await pending;
+    assert.equal(findSkill(skillsView).children[0].textContent, symbol);
+    assert.equal(skillsView.writes.at(-1).skill_proficiencies.stealth, state);
+    assert.equal(skillsView.writes.at(-1).skill_proficiencies.arcana, 2);
+    assert.equal(skillsView.rpcCalls.filter(c=>c.name==='player_update_character').at(-1).args.p_skill_format,'states-v1');
+  }
+  const legacyView = await page('?character_id='+id, skillRow, null, false, true, {}, skillVisibility);
+  assert.equal(skillsView.writes.length,6,'one existing autosave per click; no counter writes');
+  assert.equal(findSkill(legacyView).children[0].textContent, '●');
+  assert.equal(legacyView.writes.length,0);
+  legacyView.elements['edit-toggle'].handlers.click();
+  await findSkill(legacyView).children[0].handlers.click();
+  assert.equal(legacyView.writes.at(-1).skill_proficiencies.stealth,2);
+  for (const values of [{unknown:1},{stealth:'2'},null,[]]) {
+    const invalid = await page('?character_id='+id, {...skillRow,skill_proficiencies:values},null,false,true,{},skillVisibility);
+    assert.equal(findSkill(invalid).children[0].tagName,'span');
+    await invalid.elements['skills-retry'].handlers.click();
+    assert.equal(invalid.writes.length,0);
+  }
+  const disabled = await page('?character_id='+id, skillRow,null,false,true,{skillsRpcEnabled:false},skillVisibility);
+  assert.equal(findSkill(disabled).children[0].tagName,'span');
+  assert.equal(disabled.rpcCalls.filter(c=>c.name==='player_update_character').length,0);
+  const callsBeforeFailure = skillsView.rpcCalls.filter(c=>c.name==='player_update_character').length;
+  skillsView.control.error = { code:'PGRST202' };
+  await findSkill(skillsView).children[0].handlers.click();
+  assert.match(skillsView.elements['skills-status'].textContent,/nepodařilo/);
+  assertCounts(skillsView,2,1);
+  assert.equal(skillsView.elements['skills-retry'].hidden,false);
+  assert.equal(skillsView.rpcCalls.filter(c=>c.name==='player_update_character').at(-1).args.p_skill_format,'states-v1');
+  assert.equal(skillsView.rpcCalls.filter(c=>c.name==='player_update_character').length, callsBeforeFailure + 1, 'no fallback RPC after failure');
+  skillsView.control.error=null;
+  await skillsView.elements['skills-retry'].handlers.click();
+  assert.equal(skillsView.elements['skills-status'].textContent,'Uloženo');
+  const rapidSkills = await page('?character_id='+id, {...skillRow,skill_proficiencies:{stealth:0,arcana:2}},null,false,true,{},skillVisibility);
+  rapidSkills.elements['edit-toggle'].handlers.click();
   let finishSkillSave;
-  rapidSkills.control.wait = new Promise(resolve => { finishSkillSave = resolve; });
-  const rapidStealth = rapidSkills.elements['character-skills'].children.find(row => row.children[1].textContent === 'Plížení (Stealth)');
-  const firstSkillSave = rapidStealth.children[0].handlers.change();
-  const rapidAcrobatics = rapidSkills.elements['character-skills'].children.find(row => row.children[1].textContent === 'Akrobacie (Acrobatics)');
-  const secondSkillSave = rapidAcrobatics.children[0].handlers.change();
-  assert.equal(rapidSkills.rpcCalls.filter(call => call.name === 'player_update_character').length, 1, 'only one skill write starts while another is pending');
-  rapidSkills.control.wait = null;
+  rapidSkills.control.wait = new Promise(resolve=>{finishSkillSave=resolve;});
+  const firstSkillSave=findSkill(rapidSkills).children[0].handlers.click();
+  const secondSkillSave=findSkill(rapidSkills).children[0].handlers.click();
+  const thirdSkillSave=findSkill(rapidSkills,'Akrobacie (Acrobatics)').children[0].handlers.click();
+  assert.equal(findSkill(rapidSkills).children[0].textContent,'●●');
+  rapidSkills.control.wait=null;
   finishSkillSave();
-  await Promise.all([firstSkillSave, secondSkillSave]);
-  assert.equal(JSON.stringify(rapidSkills.writes.slice(-2)), JSON.stringify([{ skill_proficiencies: {} }, { skill_proficiencies: { acrobatics: true } }]));
+  await Promise.all([firstSkillSave,secondSkillSave,thirdSkillSave]);
+  assert.equal(JSON.stringify(rapidSkills.writes.at(-1)),JSON.stringify({skill_proficiencies:{arcana:2,stealth:2,acrobatics:1}}));
   for (const response of [new Error('network'), null, {}]) {
     const failed = await page(`?character_id=${id}`, skillRow, null, false, true, {}, response);
     assert.equal(failed.elements.skills.hidden, true, 'visibility failure must not reveal skills');
@@ -712,6 +759,12 @@ async function page(query, row = base, error = null, leader = false, authorized 
   assert.equal(leaderSkills.elements.skills.hidden, false);
   assert.equal(leaderSkills.elements['character-skills'].children.length, 18);
   assert.deepEqual(leaderSkills.elements.skills.handlers, {});
+  const expertLeader = await page(`?mode=leader&character_id=${id}`, {...skillRow, skill_proficiencies:{stealth:2}}, null, true);
+  assert.equal(findSkill(expertLeader).children[0].tagName,'span');
+  assert.equal(findSkill(expertLeader).children[0].textContent,'●●');
+  assert.equal(findSkill(expertLeader).children[3].textContent,'+7');
+  assert.equal(expertLeader.writes.length,0);
+  assertCounts(expertLeader,1,1);
   const hiddenAbilities = await page(`?character_id=${id}`, base, null, false, true, {}, [{ section_id: 'abilities', is_visible: false }]);
   assert.equal(hiddenAbilities.elements.abilities.hidden, true, 'abilities is hidden when the shared setting is false');
   assert.equal(empty.elements.features.hidden, true, 'missing visibility setting keeps features hidden');
@@ -831,6 +884,16 @@ async function page(query, row = base, error = null, leader = false, authorized 
   assert.equal(el['edit-name'].hidden, false);
   assert.equal(el['character-name'].hidden, true);
   assert.equal(el['close-icon'].hidden, false);
+  el['edit-name'].value = 'Rozpracovaný draft';
+  el['edit-name'].handlers.input();
+  const writesBeforeGuideHelp = edit.writes.length;
+  await el['edit-name'].handlers.blur({ relatedTarget: { closest: selector => selector === '[data-study-guide-open-topic]' ? {} : null } });
+  assert.equal(edit.writes.length, writesBeforeGuideHelp, 'opening contextual help does not trigger an autosave');
+  assert.equal(stored.name, 'Test postava', 'contextual help does not change stored character data');
+  assert.equal(el['edit-name'].value, 'Rozpracovaný draft', 'contextual help preserves the active draft');
+  assert.equal(el['edit-toggle'].attributes['aria-pressed'], 'true', 'contextual help leaves editing enabled');
+  el['edit-name'].value = stored.name;
+  el['edit-name'].handlers.input();
   assert.deepEqual(el['edit-race'].children.map(o => o.value), ['', 'human', 'elf', 'halfling', 'dwarf', 'gnome', 'half_elf', 'half_orc', 'tiefling']);
   assert.deepEqual(el['edit-race'].children.map(o => o.textContent), ['— nevybráno —', 'Člověk (Human)', 'Elf (Elf)', 'Půlčík (Halfling)', 'Trpaslík (Dwarf)', 'Gnóm (Gnome)', 'Půlelf (Half-Elf)', 'Půlork (Half-Orc)', 'Tiefling (Tiefling)']);
   assert.equal(el['edit-race'].children.find(o => o.value === 'halfling').textContent, 'Půlčík (Halfling)');
@@ -1521,16 +1584,30 @@ async function page(query, row = base, error = null, leader = false, authorized 
   verifyGroups(groupedPage, expectedGroups);
 
   const html = readFileSync(resolve(__dirname, '../public/character.html'), 'utf8');
+  const css = readFileSync(resolve(__dirname, '../public/styles.css'), 'utf8');
   assert.match(html, /<details id="story-background"/);
   assert.ok(html.indexOf('id="story-background"') > html.indexOf('id="panel-card"'));
   assert.ok(html.indexOf('id="story-background"') < html.indexOf('id="panel-inventory"'));
-  assert.equal((html.match(/role="tab"/g) || []).length, 8);
-  assert.equal((html.match(/role="tabpanel"/g) || []).length, 8);
+  assert.equal((html.match(/id="tab-[^"]+" type="button" role="tab"/g) || []).length, 4);
+  assert.equal((html.match(/id="panel-[^"]+" role="tabpanel"/g) || []).length, 4);
   assert.ok(html.indexOf('id="panel-card"') < html.indexOf('id="student-card"'));
   assert.ok(html.indexOf('id="abilities"') < html.indexOf('id="panel-inventory"'));
+  const abilitiesSection = html.match(/<section id="abilities"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(abilitiesSection, 'abilities section exists');
+  assert.equal((abilitiesSection.match(/<article class="ability-card">/g) || []).length, 6);
+  assert.deepEqual([...abilitiesSection.matchAll(/<label for="edit-(str|dex|con|int|wis|cha)">/g)].map(match => match[1]), ['str', 'dex', 'con', 'int', 'wis', 'cha']);
+  assert.match(abilitiesSection, /<div class="ability-help-row">[\s\S]*?Zdatnost v záchranném hodu podle povolání\.[\s\S]*?id="abilities-help"/);
+  assert.match(css, /\.abilities \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.abilities \{[^}]*gap: 12px/);
+  assert.match(css, /\.ability-help-row \{[^}]*grid-column: 1 \/ -1/);
+  assert.match(css, /\.ability-help-row \{[^}]*background: linear-gradient\(135deg, #fbf6e9, #f5ebd6\)/);
+  assert.match(css, /\.ability-help-row p \{[^}]*color: var\(--text\)/);
+  assert.match(css, /\.ability-help-row \.context-help \{[^}]*border-color: var\(--gold\)/);
   assert.ok(html.indexOf('id="skills"') > html.indexOf('id="abilities"'));
   assert.ok(html.indexOf('id="skills"') < html.indexOf('id="features"'));
-  assert.match(html, /○ bez zdatnosti · ● zdatnost/);
+  assert.match(html, /○ Bez zdatnosti/);
+  assert.match(html, /Zdatnost \(Proficiency\)/);
+  assert.match(html, /Kvalifikace \(Expertise\)/);
   assert.ok(html.indexOf('id="abilities"') < html.indexOf('id="features"'));
   assert.ok(html.indexOf('id="features"') < html.indexOf('id="panel-inventory"'));
   assert.ok(html.indexOf('id="panel-spells"') < html.indexOf('id="panel-inventory"'));

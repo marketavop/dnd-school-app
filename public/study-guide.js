@@ -8,28 +8,24 @@ const categoryTabs = [...overview.querySelectorAll('[role="tab"]')];
 const categoryPanels = [...overview.querySelectorAll('[data-study-guide-category-panel]')];
 const detailCategory = document.querySelector('#study-guide-detail-category');
 const back = document.querySelector('#study-guide-back');
+const defaultCategory = 'levels';
+const categoryTitles = {
+  levels: 'Úrovně',
+  races: 'Rasy',
+  classes: 'Povolání',
+  backgrounds: 'Zázemí',
+  mechanics: 'Mechaniky',
+};
 let selectedTopic;
-let selectedCategory = 'races';
+let selectedCategory = defaultCategory;
 const content = dialog.querySelector('.study-guide-content');
 const mechanicsTab = document.querySelector('#study-guide-category-mechanics');
-const mechanicsPanel = document.querySelector('#study-guide-mechanics-panel');
 const mechanicTopics = topics.filter(topic => topic.dataset.studyGuideSection);
+const proficiencyBonusTopic = topics.find(topic => topic.dataset.studyGuideTopic === 'proficiency-bonus');
+const contextualLinks = [...document.querySelectorAll('[data-study-guide-open-topic]')];
 
 function categoryOf(topic) {
-  const target = topic.getAttribute('aria-controls');
-  if (target.startsWith('study-guide-background-')) return 'backgrounds';
-  if (target.startsWith('study-guide-class-')) return 'classes';
-  return 'races';
-}
-
-function categoryLabel(category) {
-  return category === 'backgrounds' ? 'zázemí' : category === 'classes' ? 'povolání'
-    : category === 'mechanics' ? 'mechaniky' : 'rasy';
-}
-
-function categoryTitle(category) {
-  return category === 'backgrounds' ? 'Zázemí' : category === 'classes' ? 'Povolání'
-    : category === 'mechanics' ? 'Mechaniky' : 'Rasy';
+  return topic.closest('[data-study-guide-category-panel]').dataset.studyGuideCategoryPanel;
 }
 
 function showCategory(category) {
@@ -43,20 +39,36 @@ function showCategory(category) {
 }
 
 function showOverview() {
-  showCategory(selectedCategory);
+  showCategory(selectedCategory === 'mechanics' && mechanicsTab.hidden ? defaultCategory : selectedCategory);
   overview.hidden = false;
   detail.hidden = true;
   content.scrollTop = 0;
 }
 
 trigger.addEventListener('click', () => {
+  selectedCategory = defaultCategory;
   showOverview();
   dialog.showModal();
 });
 for (const tab of categoryTabs) {
-  tab.dataset.studyGuideCategory = tab.id.endsWith('backgrounds') ? 'backgrounds'
-    : tab.id.endsWith('classes') ? 'classes' : tab.id.endsWith('mechanics') ? 'mechanics' : 'races';
+  const panel = document.getElementById(tab.getAttribute('aria-controls'));
+  tab.dataset.studyGuideCategory = panel.dataset.studyGuideCategoryPanel;
   tab.addEventListener('click', () => showCategory(tab.dataset.studyGuideCategory));
+  tab.addEventListener('keydown', event => {
+    const visibleTabs = categoryTabs.filter(item => !item.hidden);
+    const index = visibleTabs.indexOf(tab);
+    let next;
+    switch (event.key) {
+      case 'ArrowLeft': next = visibleTabs.at(index - 1); break;
+      case 'ArrowRight': next = visibleTabs[(index + 1) % visibleTabs.length]; break;
+      case 'Home': next = visibleTabs[0]; break;
+      case 'End': next = visibleTabs.at(-1); break;
+      default: return;
+    }
+    event.preventDefault();
+    showCategory(next.dataset.studyGuideCategory);
+    next.focus();
+  });
 }
 for (const topic of topics) {
   topic.addEventListener('click', () => {
@@ -68,16 +80,28 @@ for (const topic of topics) {
     }
     overview.hidden = true;
     detail.hidden = false;
-    back.textContent = `← Zpět na ${categoryLabel(category)}`;
-    detailCategory.textContent = `${categoryTitle(category)} · D&D 5e (2014)`;
+    back.textContent = `← Zpět na ${categoryTitles[category].toLocaleLowerCase('cs')}`;
+    detailCategory.textContent = `${categoryTitles[category]} · D&D 5e (2014)`;
     content.scrollTop = 0;
     document.querySelector(`#study-guide-${topic.dataset.studyGuideTopic}-title`).focus({ preventScroll: true });
+  });
+}
+for (const link of contextualLinks) {
+  link.addEventListener('click', () => {
+    const topic = topics.find(item => item.dataset.studyGuideTopic === link.dataset.studyGuideOpenTopic);
+    if (!topic || topic.closest('li').hidden) return;
+    if (!dialog.open) trigger.click();
+    topic.click();
   });
 }
 back.addEventListener('click', () => {
   showOverview();
   // Let the browser reveal a topic near the bottom of the list on small screens.
-  selectedTopic.focus();
+  if (categoryOf(selectedTopic) === selectedCategory && !selectedTopic.closest('li').hidden) {
+    selectedTopic.focus();
+  } else {
+    categoryTabs.find(tab => tab.dataset.studyGuideCategory === selectedCategory).focus();
+  }
 });
 document.querySelector('#study-guide-close').addEventListener('click', () => dialog.close());
 // Native modal behavior handles Escape and keeps keyboard focus inside the dialog.
@@ -91,9 +115,15 @@ function applyMechanicVisibility(rows) {
     topic.closest('li').hidden = !isVisible;
     anyVisible ||= isVisible;
   }
+  if (proficiencyBonusTopic) {
+    proficiencyBonusTopic.closest('li').hidden = !visible.has('abilities') && !visible.has('skills');
+  }
+  for (const link of contextualLinks) {
+    const topic = topics.find(item => item.dataset.studyGuideTopic === link.dataset.studyGuideOpenTopic);
+    link.hidden = !topic || topic.closest('li').hidden;
+  }
   mechanicsTab.hidden = !anyVisible;
-  mechanicsPanel.hidden = !anyVisible;
-  if (!anyVisible && selectedCategory === 'mechanics') showCategory('races');
+  if (!anyVisible && selectedCategory === 'mechanics') showCategory(defaultCategory);
 }
 
 document.addEventListener?.('study-guide-section-visibility', event => {

@@ -20,6 +20,10 @@
 :where(.character-page) .study-guide article { max-width: 70ch; }
 :where(.character-page) .study-guide article ul { padding-left: 1.4em; }
 :where(.character-page) .study-guide article li + li { margin-top: 8px; }
+:where(.character-page) .study-guide-table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+:where(.character-page) .study-guide-table th,
+:where(.character-page) .study-guide-table td { padding: 6px 9px; border: 1px solid rgb(166 138 77 / 45%); text-align: left; vertical-align: top; }
+:where(.character-page) .study-guide-table th { background: rgb(166 138 77 / 12%); }
 :where(.character-page) .study-guide-topics button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 7px 10px; text-align: left; }
 :where(.character-page) .study-guide-topics .study-guide-topic-label { display: inline-flex; flex: 1 1 auto; min-width: 0; align-items: baseline; gap: 6px; overflow-wrap: anywhere; }
 :where(.character-page) .study-guide-topics .study-guide-topic-label .term-english { flex: 0 1 auto; color: var(--muted); font-size: .88em; }
@@ -747,6 +751,16 @@
 :where(.character-page) #character-level, :where(.character-page) #character-xp { font-weight: 600; font-variant-numeric: tabular-nums; }
 :where(.character-page) .resource-derived { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.35; }
 :where(.character-page) .resource-derived output { color: var(--accent); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+:where(.character-page) .context-help { display: inline-grid; place-items: center; box-sizing: border-box; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--accent); cursor: pointer; vertical-align: middle; }
+:where(.character-page) .context-help:hover { background: rgb(166 138 77 / 12%); }
+:where(.character-page) .context-help:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+:where(.character-page) .context-help svg { display: block; width: 20px; height: 20px; }
+:where(.character-page) .resource-derived .context-help { margin-left: 4px; }
+:where(.character-page) .ability-help-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-width: 0; margin: 0; padding: 4px 10px; border: 1px solid var(--gold); border-radius: 4px; background: linear-gradient(135deg, #fbf6e9, #f5ebd6); }
+:where(.character-page) .ability-help-row p { flex: 1 1 auto; min-width: 0; margin: 0; color: var(--text); font-size: 12px; overflow-wrap: anywhere; }
+:where(.character-page) .ability-help-row .save-proficiency,
+:where(.character-page) .skill-legend-dot { color: var(--accent); }
+:where(.character-page) .ability-help-row .context-help { flex: 0 0 44px; border-color: var(--gold); background: var(--surface); }
 :where(.character-page) [data-empty="true"] { color: var(--muted); font-weight: 400; }
 
 /* Upper-sheet hierarchy; keep the portrait and ability cards unchanged. */
@@ -791,16 +805,17 @@
 :where(.character-page) .skills-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid rgb(166 138 77 / 60%); }
 :where(.character-page) .skills h2 { margin: 0; color: var(--accent); font-family: var(--font-academy-display); font-size: 20px; }
 :where(.character-page) .skills-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+:where(.character-page) .skills-help-row { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; justify-content: flex-end; gap: 6px; }
+:where(.character-page) .skills-help-row p { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+:where(.character-page) .skills-help-row .context-help { flex: 0 0 44px; }
+:where(.character-page) .skills-counts { margin: 0 0 8px; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 :where(.character-page) .skills-list { display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(9, auto); column-gap: 20px; }
 :where(.character-page) .skill-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: baseline; gap: 8px; min-width: 0; padding: 5px 0; border-bottom: 1px solid rgb(166 138 77 / 35%); }
 :where(.character-page) .skill-name { min-width: 0; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 :where(.character-page) .skill-ability { color: var(--muted); font-size: 12px; font-weight: 700; }
 :where(.character-page) .skill-proficiency { color: var(--muted); font-size: 14px; }
 :where(.character-page) .skill-proficiency[data-proficient="true"] { color: var(--accent); font-weight: 650; }
-:where(.character-page) .skill-toggle { appearance: none; -webkit-appearance: none; position: relative; align-self: center; width: 32px; height: 32px; margin: -8px -9px; padding: 0; border: 0; background: transparent; cursor: pointer; color: var(--muted); }
-:where(.character-page) .skill-toggle::after { position: absolute; top: 6px; left: 6px; display: block; box-sizing: border-box; width: 20px; height: 20px; content: '○'; font: 20px/20px Arial, sans-serif; text-align: center; }
-:where(.character-page) .skill-toggle:checked { color: var(--accent); }
-:where(.character-page) .skill-toggle:checked::after { content: '●'; }
+:where(.character-page) .skill-toggle { align-self: center; min-width: 32px; min-height: 32px; margin: -8px -9px; padding: 0; border: 0; background: transparent; cursor: pointer; color: var(--accent); font: 18px/1 Arial, sans-serif; white-space: nowrap; }
 :where(.character-page) .skill-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 50%; }
 :where(.character-page) .skills-status { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
 :where(.character-page) .skills-status[data-error="true"] { color: var(--error); }

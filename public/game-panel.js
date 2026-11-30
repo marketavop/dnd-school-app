@@ -51,14 +51,14 @@ function renderSkills(character) {
   const list = $('game-skills-list');
   list.replaceChildren();
   for (const skill of SKILLS) {
-    const { proficient, bonus } = skillValues(character, skill);
+    const { proficient, state, bonus } = skillValues(character, skill);
     const row = document.createElement('div');
     row.className = 'game-skill-row';
     const proficiency = document.createElement('span');
     proficiency.className = 'game-skill-proficiency';
-    proficiency.textContent = proficient ? '●' : '○';
+    proficiency.textContent = ['○', '●', '●●'][state];
     proficiency.setAttribute('role', 'img');
-    proficiency.setAttribute('aria-label', proficient ? 'Zdatnost' : 'Bez zdatnosti');
+    proficiency.setAttribute('aria-label', skill.czechName + ': ' + ['Bez zdatnosti', 'Zdatnost', 'Kvalifikace'][state]);
     const name = document.createElement('span');
     name.className = 'game-skill-name';
     name.textContent = skill.czechName;
