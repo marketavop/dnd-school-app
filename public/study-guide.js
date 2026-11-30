@@ -21,6 +21,8 @@ let selectedCategory = defaultCategory;
 const content = dialog.querySelector('.study-guide-content');
 const mechanicsTab = document.querySelector('#study-guide-category-mechanics');
 const mechanicTopics = topics.filter(topic => topic.dataset.studyGuideSection);
+const proficiencyBonusTopic = topics.find(topic => topic.dataset.studyGuideTopic === 'proficiency-bonus');
+const contextualLinks = [...document.querySelectorAll('[data-study-guide-open-topic]')];
 
 function categoryOf(topic) {
   return topic.closest('[data-study-guide-category-panel]').dataset.studyGuideCategoryPanel;
@@ -84,6 +86,14 @@ for (const topic of topics) {
     document.querySelector(`#study-guide-${topic.dataset.studyGuideTopic}-title`).focus({ preventScroll: true });
   });
 }
+for (const link of contextualLinks) {
+  link.addEventListener('click', () => {
+    const topic = topics.find(item => item.dataset.studyGuideTopic === link.dataset.studyGuideOpenTopic);
+    if (!topic || topic.closest('li').hidden) return;
+    if (!dialog.open) trigger.click();
+    topic.click();
+  });
+}
 back.addEventListener('click', () => {
   showOverview();
   // Let the browser reveal a topic near the bottom of the list on small screens.
@@ -104,6 +114,13 @@ function applyMechanicVisibility(rows) {
     const isVisible = visible.has(topic.dataset.studyGuideSection);
     topic.closest('li').hidden = !isVisible;
     anyVisible ||= isVisible;
+  }
+  if (proficiencyBonusTopic) {
+    proficiencyBonusTopic.closest('li').hidden = !visible.has('abilities') && !visible.has('skills');
+  }
+  for (const link of contextualLinks) {
+    const topic = topics.find(item => item.dataset.studyGuideTopic === link.dataset.studyGuideOpenTopic);
+    link.hidden = !topic || topic.closest('li').hidden;
   }
   mechanicsTab.hidden = !anyVisible;
   if (!anyVisible && selectedCategory === 'mechanics') showCategory(defaultCategory);

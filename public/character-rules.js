@@ -45,11 +45,22 @@ export function abilityValues(character, key, value = character[key]) {
   return { modifier, proficient, save };
 }
 
+// Read compatibility only: never rewrites the stored object.
+export function skillState(proficiencies, code) {
+  if (!SKILLS.some(skill => skill.code === code)
+      || !proficiencies || typeof proficiencies !== 'object' || Array.isArray(proficiencies)
+      || !Object.hasOwn(proficiencies, code)) return 0;
+  const value = proficiencies[code];
+  if (value === true) return 1;
+  return value === 1 || value === 2 ? value : 0;
+}
+
 export function skillValues(character, skill) {
   const modifier = abilityModifier(character[skill.ability]);
-  const proficient = character.skill_proficiencies?.[skill.code] === true;
-  const bonus = modifier == null ? null : modifier + (proficient ? proficiencyBonus(character.level) : 0);
-  return { modifier, proficient, bonus };
+  const state = skillState(character.skill_proficiencies, skill.code);
+  const proficient = state > 0;
+  const bonus = modifier == null ? null : modifier + proficiencyBonus(character.level) * state;
+  return { modifier, proficient, state, bonus };
 }
 export function validHpDelta(value, badInput = false) {
   return !badInput && /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0;

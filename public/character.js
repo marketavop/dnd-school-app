@@ -77,6 +77,9 @@ function signed(value) {
   return value == null ? '' : value > 0 ? `+${value}` : String(value);
 }
 
+let skillStatesRpcEnabled = false;
+let skillEditing = false;
+
 let skillRenderer = character => renderSkills(character);
 
 function refreshSkills(character) {
@@ -85,23 +88,27 @@ function refreshSkills(character) {
 
 function renderSkills(character, onToggle = null) {
   const content = document.querySelector('#character-skills');
+  const focusedCode = document.activeElement?.dataset?.skillCode;
   content.replaceChildren();
+  let proficientCount = 0;
+  let expertiseCount = 0;
   for (const skill of SKILLS) {
-    const { proficient, bonus } = skillValues(character, skill);
+    const { proficient, state, bonus } = skillValues(character, skill);
+    if (state > 0) proficientCount++;
+    if (state === 2) expertiseCount++;
     const row = document.createElement('article');
     row.className = 'skill-row';
-    const proficiency = document.createElement(onToggle ? 'input' : 'span');
+    const proficiency = document.createElement(onToggle ? 'button' : 'span');
     proficiency.className = onToggle ? 'skill-toggle' : 'skill-proficiency';
     proficiency.dataset.proficient = String(proficient);
+    proficiency.textContent = ['○', '●', '●●'][state];
+    proficiency.setAttribute('aria-label', skill.czechName + ': ' + ['Bez zdatnosti', 'Zdatnost', 'Kvalifikace'][state]);
     if (onToggle) {
-      proficiency.type = 'checkbox';
-      proficiency.checked = proficient;
-      proficiency.setAttribute('aria-label', `Zdatnost: ${skill.czechName}`);
-      proficiency.addEventListener('change', () => onToggle(skill.code));
+      proficiency.type = 'button';
+      proficiency.dataset.skillCode = skill.code;
+      proficiency.addEventListener('click', () => onToggle(skill.code));
     } else {
-      proficiency.textContent = proficient ? '●' : '○';
       proficiency.setAttribute('role', 'img');
-      proficiency.setAttribute('aria-label', proficient ? 'Zdatnost' : 'Bez zdatnosti');
     }
     const name = document.createElement('span');
     name.className = 'skill-name';
@@ -119,11 +126,23 @@ function renderSkills(character, onToggle = null) {
     result.setAttribute('aria-label', `Bonus ${skill.czechName}`);
     row.append(proficiency, name, ability, result);
     content.append(row);
+    if (onToggle && focusedCode === skill.code) proficiency.focus?.();
   }
+  document.querySelector('#skills-count').textContent = String(proficientCount);
+  document.querySelector('#skills-expertise-count').textContent = String(expertiseCount);
 }
 
 function skillProficiencies(character) {
-  return Object.fromEntries(SKILLS.filter(skill => character.skill_proficiencies?.[skill.code] === true).map(skill => [skill.code, true]));
+  return Object.fromEntries(SKILLS.filter(skill => Object.hasOwn(character.skill_proficiencies ?? {}, skill.code))
+    .map(skill => [skill.code, skillValues(character, skill).state]));
+}
+
+// Never infer server capabilities from an empty object or retry as booleans.
+function validSkillData(character) {
+  const values = character.skill_proficiencies;
+  return values === undefined || (values !== null && typeof values === 'object'
+    && !Array.isArray(values) && Object.entries(values).every(([code, value]) =>
+      SKILLS.some(skill => skill.code === code) && (typeof value === 'boolean' || value === 0 || value === 1 || value === 2)));
 }
 
 function setupSkills(db, character) {
@@ -135,7 +154,12 @@ function setupSkills(db, character) {
   let pendingSave = null;
   const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
   function render(displayCharacter = character) {
-    renderSkills(displayCharacter, readOnly ? null : toggle);
+    const editable = skillStatesRpcEnabled && validSkillData(displayCharacter);
+    renderSkills(displayCharacter, readOnly || !editable || !skillEditing ? null : toggle);
+    if (!readOnly && !editable) {
+      setStatus('Úprava dovedností není dostupná: ověř dostupnost nové verze a platnost dat.', false);
+      retry.hidden = true;
+    }
   }
   function setStatus(message, error = false) {
     status.textContent = message;
@@ -143,14 +167,14 @@ function setupSkills(db, character) {
     retry.hidden = !error;
   }
   function persist() {
-    if (readOnly) return Promise.resolve();
+    if (readOnly || !skillStatesRpcEnabled || !validSkillData(character)) return Promise.resolve();
     if (saving) return pendingSave;
     saving = true; failed = false; setStatus('Ukládám…');
     pendingSave = (async () => {
       try {
       while (true) {
         const saved = { ...desired };
-        const updated = await updateCharacterField(db, character.id, 'skill_proficiencies', saved, playerSessionToken);
+        const updated = await updateCharacterField(db, character.id, 'skill_proficiencies', saved, playerSessionToken, 'states-v1');
         if (same(saved, desired)) {
           character.skill_proficiencies = skillProficiencies(updated);
           break;
@@ -169,11 +193,12 @@ function setupSkills(db, character) {
     return pendingSave;
   }
   function toggle(code) {
+    if (!skillEditing || !skillStatesRpcEnabled || !validSkillData(character)) return Promise.resolve();
     desired = { ...desired };
-    if (desired[code]) delete desired[code];
-    else desired[code] = true;
+    desired[code] = ((desired[code] ?? 0) + 1) % 3;
     character.skill_proficiencies = desired;
     render();
+    document.querySelector('#character-skills').children[SKILLS.findIndex(skill => skill.code === code)]?.children[0]?.focus?.();
     return persist();
   }
   retry.addEventListener('click', () => {
@@ -1224,7 +1249,8 @@ function enableEditing(db, character) {
       if (!message) field.clearValidation();
       showModifier(message ? null : value);
     });
-    input.addEventListener('blur', async () => {
+    input.addEventListener('blur', async event => {
+      if (event?.relatedTarget?.closest?.('[data-study-guide-open-topic]')) return;
       if ((!editing && !field.ability && !failures.has(field.key)) || input.disabled) return;
       const { value, message } = validate();
       field.validationError = Boolean(message);
@@ -1297,6 +1323,8 @@ function enableEditing(db, character) {
     return;
   }
   function renderEditing() {
+    skillEditing = editing;
+    refreshSkills(character);
     document.querySelector('#portrait-controls').hidden = !editing || getCurrentUser()?.role !== 'player';
     for (const field of fields) {
       if (!editing && field.key !== 'background') field.clearValidation();
@@ -1342,7 +1370,8 @@ if (!ids.length) {
       character = await window.parent.loadLeaderCharacter(ids[0]);
       publishSectionVisibility(CHARACTER_SECTIONS.map(section => ({ section_id: section.id, is_visible: true })));
     } else {
-      const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = await import('./config.local.js');
+      const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SKILL_STATES_RPC_ENABLED } = await import('./config.local.js');
+      skillStatesRpcEnabled = SKILL_STATES_RPC_ENABLED === true;
       if (!SUPABASE_URL?.startsWith('https://') || SUPABASE_URL.includes('YOUR_PROJECT') ||
           !SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_') || SUPABASE_PUBLISHABLE_KEY.includes('REPLACE_ME')) {
         throw new Error('Neplatná konfigurace Supabase.');

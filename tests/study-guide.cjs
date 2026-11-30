@@ -65,7 +65,8 @@ assert.doesNotMatch(monk, /pokud tvůj útok zasáhne/i);
 assert.match(rogue, /dvě dovednosti, ve kterých již máš zdatnost/);
 assert.match(rogue, /Kvalifikace neznamená zdvojnásobení celého bonusu dovednosti/);
 for (const example of ['Modifikátor Obratnosti je +3', 'bonus zdatnosti +2', 'běžná zdatnost v Plížení dává +5', 'S Kvalifikací je bonus Plížení +7']) assert.ok(rogue.toLowerCase().includes(example.toLowerCase()), example);
-assert.match(rogue, /Aplikace zatím Kvalifikaci automaticky nezapočítává/);
+assert.match(rogue, /Aplikace automaticky vypočítá bonus včetně dvojnásobného bonusu zdatnosti/);
+assert.match(rogue, /Zdatnosti a Kvalifikaci se zlodějským náčiním aplikace automaticky nepočítá/);
 assert.match(rogue, /Do běžného rozhovoru můžeš ukrýt tajnou zprávu/);
 assert.match(rogue, /Předání takové zprávy trvá čtyřikrát déle/);
 assert.match(rogue, /Znáš také tajné značky a symboly/);
@@ -85,6 +86,7 @@ for (const phrase of ['12 + oprava Odolnosti', '1k12', 'lehké a střední zbroj
   'obouruční sekera', 'čtyři oštěpy']) assert.ok(barbar.includes(phrase), phrase);
 const backgrounds = ['acolyte', 'charlatan', 'criminal', 'entertainer', 'folk-hero', 'guild-artisan', 'hermit', 'noble', 'outlander', 'sage', 'sailor', 'soldier', 'urchin'];
 const mechanics = ['abilities', 'skills', 'features', 'spells'];
+const mechanicTopics = ['abilities', 'proficiency-bonus', 'skills', 'features', 'spells'];
 const categories = ['levels', 'races', 'classes', 'backgrounds', 'mechanics'];
 const classLabels = {
   barbarian: 'Barbar (Barbarian)', bard: 'Bard (Bard)', cleric: 'Klerik (Cleric)', druid: 'Druid (Druid)',
@@ -98,7 +100,7 @@ const backgroundLabels = {
   soldier: 'Voják (Soldier)', urchin: 'Dítě ulice (Urchin)',
 };
 const buttons = [...html.matchAll(/<button id="(study-guide-[^"]+)" type="button" data-study-guide-topic="([^"]+)"[^>]*aria-controls="([^"]+)">/g)];
-assert.deepEqual(buttons.map(match => match[2]), ['level-1', ...races, ...classes, ...backgrounds, ...mechanics]);
+assert.deepEqual(buttons.map(match => match[2]), ['level-1', ...races, ...classes, ...backgrounds, ...mechanicTopics]);
 assert.deepEqual([...html.matchAll(/id="study-guide-category-([^"]+)" type="button" role="tab" aria-selected="(true|false)"/g)]
   .map(([, category, selected]) => [category, selected]), categories.map(category => [category, String(category === 'levels')]));
 const levelArticle = html.match(/<article id="study-guide-level-one"[^>]*>([\s\S]*?)<\/article>/)[1];
@@ -154,26 +156,59 @@ for (const [, id, body] of laterClassArticles) {
   assert.match(body, /<details><summary>Podrobnosti<\/summary>/, `${id}: collapsible details`);
   assert.match(body, /<strong>Důležité vlastnosti:<\/strong>/, `${id}: key abilities`);
 }
+const proficiencyBonusArticle = html.match(/<article id="study-guide-mechanic-proficiency-bonus"[^>]*>([\s\S]*?)<\/article>/)[1];
+assert.match(proficiencyBonusArticle,/17\.–20\.<\/td><td>\+6/);
+assert.match(proficiencyBonusArticle, /<h3[^>]*>Bonus zdatnosti/);
+const mechanicArticles = [...html.matchAll(/<article id="study-guide-mechanic-([^\"]+)"[^>]*>([\s\S]*?)<\/article>/g)];
+assert.deepEqual(mechanicArticles.map(match => match[1]), ['abilities', 'skills', 'proficiency-bonus', 'features', 'spells']);
+const skillArticle = mechanicArticles.find(match=>match[1]==='skills')[2];
+const skillOverview = skillArticle.match(/<h4>Přehled všech 18 dovedností<\/h4>([\s\S]*?)<h4>Zdatnost \(Proficiency\)/)[1];
+assert.equal((skillOverview.match(/<strong>[^<]+\([A-Za-z ]+\):<\/strong>/g)||[]).length,18);
+assert.match(skillArticle,/●● Kvalifikace/);
+assert.match(skillArticle, /Povolání \(Class\)/);
+assert.match(skillArticle, /Rasa \(Race\)/);
+assert.match(skillArticle, /Zázemí \(Background\)/);
+assert.match(skillArticle, /Další schopnosti \(Features\)/);
+assert.match(skillArticle, /Arkána \(Arcana\)/);
+assert.match(skillArticle, /Mrštnost rukou \(Sleight of Hand\)/);
+assert.match(skillArticle, /Plížení \(Stealth\)/);
 const paladin = laterClassArticles.find(match => match[1] === 'paladin')[2];
 assert.match(paladin, /Léčivý dotek \(Lay on Hands\)/);
 assert.match(paladin, /Kamarádovi zbývají jen 2 HP.*obnovíš mu 3 HP.*Teď má 5 HP/);
 assert.match(paladin, /vyžaduje akci.*Nejde o bonusovou akci ani o seslání kouzla/);
-const mechanicArticles = [...html.matchAll(/<article id="study-guide-mechanic-([^\"]+)"[^>]*>([\s\S]*?)<\/article>/g)];
-assert.deepEqual(mechanicArticles.map(match => match[1]), mechanics);
+assert.equal((html.match(/data-study-guide-topic="proficiency-bonus"/g)||[]).length,1);
 for (const [, id, body] of mechanicArticles) {
-  assert.match(body, id === 'spells' ? /<details><summary>Jak fungují úrovně\?<\/summary>/ : /<details><summary>Podrobnosti<\/summary>/, `${id}: collapsible details`);
+  if (!['abilities', 'proficiency-bonus', 'skills'].includes(id)) assert.match(body, id === 'spells' ? /<details><summary>Jak fungují úrovně\?<\/summary>/ : /<details><summary>Podrobnosti<\/summary>/, `${id}: collapsible details`);
 }
-assert.match(mechanicArticles.find(match => match[1] === 'skills')[2], /<details><summary>Co znamená 18 Dovedností\?<\/summary>/);
+const skillsMechanic = mechanicArticles.find(match => match[1] === 'skills')[2];
+assert.doesNotMatch(skillsMechanic, /<details|<summary|Co znamená 18 Dovedností/);
+assert.match(skillsMechanic, /<h3[^>]*>Dovednosti a zdatnost/);
+assert.match(skillsMechanic, /<h4>Co jsou dovednosti\?<\/h4>/);
 assert.equal((html.match(/data-study-guide-section=/g) || []).length, mechanics.length);
 assert.match(css, /\[data-study-guide-category-panel="mechanics"\] \.study-guide-topics \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+const contextualLinks = [...html.matchAll(/<button id="([^"]+)"[^>]*data-study-guide-open-topic="([^"]+)"[^>]*aria-haspopup="dialog"[^>]*aria-controls="study-guide"[^>]*aria-label="([^"]+)"/g)];
+assert.deepEqual(contextualLinks.map(([, id, topic]) => [id, topic]), [
+  ['proficiency-bonus-help', 'proficiency-bonus'], ['abilities-help', 'abilities'], ['skills-help', 'skills'],
+]);
+assert.ok(contextualLinks.every(([, , , label]) => label.length > 0), 'context help buttons have accessible names');
+assert.match(html, /<span class="save-proficiency" aria-hidden="true">●<\/span> Zdatnost v záchranném hodu podle povolání\./);
+assert.match(html, /○ Bez zdatnosti/);
+assert.match(html, /●<\/span> Zdatnost \(Proficiency\)/);
+assert.match(html, /●●<\/span> Kvalifikace \(Expertise\)/);
+assert.equal((html.match(/id="abilities-help"/g) || []).length, 1);
+assert.equal((html.match(/id="skills-help"/g) || []).length, 1);
 const elements = new Map();
 const documentHandlers = {};
 let focused;
-const document = { addEventListener(event, handler) { documentHandlers[event] = handler; }, dispatchEvent(event) { documentHandlers[event.type]?.(event); }, querySelector(selector) {
+const document = { addEventListener(event, handler) { documentHandlers[event] = handler; }, dispatchEvent(event) { documentHandlers[event.type]?.(event); }, querySelectorAll(selector) {
+  if (selector === '[data-study-guide-open-topic]') return contextualLinks.map(([, id]) => document.querySelector(`#${id}`));
+  return [];
+}, querySelector(selector) {
   if (!elements.has(selector)) elements.set(selector, {
     id: selector.startsWith('#') ? selector.slice(1) : selector,
     hidden: false, scrollTop: 100, handlers: {}, dataset: {},
     addEventListener(event, handler) { this.handlers[event] = handler; },
+    click() { this.handlers.click?.(); },
     setAttribute(name, value) { this[name] = value; },
     querySelector: selector => document.querySelector(selector),
     querySelectorAll: selector => selector.includes('[role="tab"]')
@@ -205,6 +240,10 @@ for (const [, id, topic, target] of buttons) {
   button.getAttribute = name => name === 'aria-controls' ? target : null;
   button.topicParent = { hidden: category === 'mechanics' };
   button.closest = selector => selector === 'li' ? button.topicParent : get(`study-guide-${category}-panel`);
+}
+for (const [, id, topic] of contextualLinks) {
+  const link = get(id);
+  link.dataset = { studyGuideOpenTopic: topic };
 }
 vm.runInNewContext(readFileSync(resolve(__dirname, '../public/study-guide.js'), 'utf8'), { document });
 const click = id => get(id).handlers.click();
@@ -247,8 +286,42 @@ document.dispatchEvent({ type: 'study-guide-section-visibility', detail: [
 assert.equal(get('study-guide-category-mechanics').hidden, false);
 assert.equal(get('study-guide-mechanics-panel').hidden, true);
 assert.equal(get('study-guide-abilities').closest('li').hidden, false);
+assert.equal(get('study-guide-proficiency-bonus').closest('li').hidden, false);
 assert.equal(get('study-guide-skills').closest('li').hidden, true);
 assert.equal(get('study-guide-features').closest('li').hidden, false);
+assert.equal(get('abilities-help').hidden, false);
+assert.equal(get('proficiency-bonus-help').hidden, false);
+assert.equal(get('skills-help').hidden, true);
+click('abilities-help');
+assert.equal(get('study-guide').open, true);
+assert.equal(get('study-guide-mechanic-abilities').hidden, false);
+assert.equal(get('study-guide-mechanic-skills').hidden, true);
+assert.equal(get('study-guide-category-mechanics')['aria-selected'], 'true');
+assert.equal(document.querySelector('.study-guide-content').scrollTop, 0);
+assert.equal(focused, get('study-guide-abilities-title'));
+click('study-guide-back');
+assert.equal(get('study-guide-mechanics-panel').hidden, false);
+click('study-guide-close');
+assert.equal(focused, get('supplementary-info'));
+click('proficiency-bonus-help');
+assert.equal(get('study-guide-mechanic-proficiency-bonus').hidden, false);
+assert.equal(focused, get('study-guide-proficiency-bonus-title'));
+click('study-guide-close');
+click('skills-help');
+assert.equal(get('study-guide').open, false, 'unavailable skills topic cannot be opened contextually');
+document.dispatchEvent({ type: 'study-guide-section-visibility', detail: [{ section_id: 'skills', is_visible: true }] });
+assert.equal(get('skills-help').hidden, false);
+assert.equal(get('abilities-help').hidden, true);
+click('skills-help');
+assert.equal(get('study-guide-mechanic-skills').hidden, false);
+assert.equal(get('study-guide-mechanic-abilities').hidden, true);
+assert.equal(focused, get('study-guide-skills-title'));
+click('study-guide-back');
+click('study-guide-close');
+document.dispatchEvent({ type: 'study-guide-section-visibility', detail: [
+  { section_id: 'abilities', is_visible: true }, { section_id: 'skills', is_visible: true },
+  { section_id: 'features', is_visible: true }, { section_id: 'spells', is_visible: true },
+] });
 click('study-guide-close');
 click('supplementary-info');
 click('study-guide-spells');
@@ -258,8 +331,13 @@ click('study-guide-back');
 assert.equal(get('study-guide-mechanics-panel').hidden, false);
 document.dispatchEvent({ type: 'study-guide-section-visibility', detail: [] });
 assert.equal(get('study-guide-category-mechanics').hidden, true);
+assert.equal(get('study-guide-proficiency-bonus').closest('li').hidden, true);
 assert.equal(get('study-guide-mechanics-panel').hidden, true);
 assert.equal(get('study-guide-levels-panel').hidden, false);
+document.dispatchEvent({ type: 'study-guide-section-visibility', detail: [{ section_id: 'skills', is_visible: true }] });
+assert.equal(get('study-guide-category-mechanics').hidden, false);
+assert.equal(get('study-guide-proficiency-bonus').closest('li').hidden, false);
+document.dispatchEvent({ type: 'study-guide-section-visibility', detail: [] });
 for (const topic of [...races, ...classes, ...backgrounds]) {
   click(`study-guide-${topic}`);
   assert.equal(focused, get(`study-guide-${topic}-title`));
@@ -298,5 +376,6 @@ assert.equal(get('study-guide-detail').hidden, true);
 assert.equal(get('study-guide-levels-panel').hidden, false);
 // The guide may only access its own DOM and the existing trigger: no editor,
 // tab, navigation or storage dependencies are supplied to its execution context.
-assert.ok([...elements.keys()].every(key => key.includes('study-guide') || key === '#supplementary-info'));
+assert.ok([...elements.keys()].every(key => key.includes('study-guide') || key === '#supplementary-info'
+  || contextualLinks.some(([, id]) => key === `#${id}`)));
 console.log('PASS: default Levels, original topics and visibility, contextual spell help, keyboard navigation, focus restoration and DOM isolation');

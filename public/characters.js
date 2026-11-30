@@ -24,12 +24,14 @@ export async function loadCharacter(db, characterId, sessionToken = null) {
 }
 
 // Mění právě jedno povolené pole existujícího řádku; nikdy nevytváří postavu.
-export async function updateCharacterField(db, characterId, field, value, sessionToken = null) {
+export async function updateCharacterField(db, characterId, field, value, sessionToken = null, skillFormat = null) {
   try {
     if (!EDITABLE_FIELDS.has(field)) throw new Error('Nepovolené pole postavy.');
     // undefined by při serializaci zmizelo; prázdná hodnota musí být explicitní NULL.
     if (value === undefined) throw new Error('Hodnota pole nesmí být undefined.');
-    return await playerRpc(db, sessionToken, 'player_update_character', { p_character_id: characterId, p_patch: { [field]: value } });
+    if (skillFormat !== null && (field !== 'skill_proficiencies' || skillFormat !== 'states-v1')) throw new Error('Neplatný protokol dovedností.');
+    return await playerRpc(db, sessionToken, 'player_update_character', { p_character_id: characterId, p_patch: { [field]: value },
+      ...(skillFormat === 'states-v1' ? { p_skill_format: skillFormat } : {}) });
   } catch (error) {
     console.error('Uložení pole postavy selhalo:', { characterId, field, error });
     throw error;
