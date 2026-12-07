@@ -978,6 +978,19 @@
 :where(.character-page) .features-form label { display: block; margin-top: 10px; color: var(--accent); font-weight: 600; }
 :where(.character-page) .features-form input, :where(.character-page) .features-form textarea { box-sizing: border-box; width: 100%; margin-top: 4px; padding: 8px; font: inherit; color: var(--text); background: #fffdf7; border: 1px solid var(--gold); border-radius: 3px; }
 :where(.character-page) .features-form textarea { resize: vertical; }
+:where(.character-page) .feature-counter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; min-width: 0; }
+:where(.character-page) .feature-reminder { margin-top: 10px; padding: 10px; border-left: 3px solid var(--gold); background: #f2e7cf; overflow-wrap: anywhere; min-width: 0; }
+:where(.character-page) .feature-reminder strong { display: block; margin-bottom: 4px; color: var(--accent); }
+:where(.character-page) #feature-reminder-count { display: block; text-align: right; font-variant-numeric: tabular-nums; }
+:where(.character-page) #feature-reminder-count[data-error="true"] { color: var(--error); }
+:where(.character-page) .feature-counter-value { font-variant-numeric: tabular-nums; font-weight: 700; }
+:where(.character-page) .feature-counter button { min-width: 44px; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--accent); background: #f2e7cf; border: 1px solid var(--gold); border-radius: 3px; }
+:where(.character-page) #features button:disabled, :where(.character-page) #features input:disabled { opacity: .55; cursor: not-allowed; }
+:where(.character-page) #features :is(button, input, textarea, output):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:where(.character-page) .features-form .feature-counter-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+:where(.character-page) .features-form #feature-counter-enabled { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; }
+:where(.character-page) .features-form #feature-counter-max { width: min(100%, 8rem); min-width: 0; min-height: 44px; }
+:where(.character-page) .features-form { min-width: 0; }
 :where(.character-page) .spells-list { display: grid; gap: 10px; margin-bottom: 18px; }
 :where(.character-page) .spell-slots { margin: 0 0 18px; padding: 14px; border: 1px solid var(--gold); border-left: 3px solid var(--gold); border-radius: 4px; background: linear-gradient(135deg, #fbf6e9, #f5ebd6); }
 :where(.character-page) .spell-slots-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }

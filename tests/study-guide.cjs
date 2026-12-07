@@ -10,14 +10,22 @@ const races = ['human', 'elf', 'halfling', 'dwarf', 'gnome', 'half-elf', 'half-o
 const classes = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard'];
 const classArticles = [...html.matchAll(/<article id="study-guide-class-([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];
 assert.deepEqual(classArticles.map(match => match[1]), classes);
-assert.equal((html.match(/<h4>Schopnosti podle úrovní<\/h4>/g) || []).length, 4);
-assert.equal((html.match(/<summary>1\. úroveň \(Level 1\)<\/summary>/g) || []).length, 4);
+assert.equal((html.match(/<h4>Schopnosti podle úrovní<\/h4>/g) || []).length, 12);
+assert.equal((html.match(/<summary>1\. úroveň \(Level 1\)<\/summary>/g) || []).length, 12);
 assert.doesNotMatch(html, /Doplnění pravidlového obsahu/);
 const implementedLevelClasses = {
   barbarian: /Zuřivost \(Rage\)/,
+  bard: /Bardova inspirace \(Bardic Inspiration\)/,
+  cleric: /Božská doména \(Divine Domain\)/,
+  druid: /Druidština \(Druidic\)/,
   fighter: /Druhý dech \(Second Wind\)/,
   monk: /Bojová umění \(Martial Arts\)/,
+  paladin: /Božský smysl \(Divine Sense\)/,
+  ranger: /Oblíbený nepřítel \(Favored Enemy\)/,
   rogue: /Zákeřný útok \(Sneak Attack\)/,
+  sorcerer: /Vlna divoké magie \(Wild Magic\)/,
+  warlock: /Paktová magie \(Pact Magic\)/,
+  wizard: /Zotavení mystiky \(Arcane Recovery\)/,
 };
 for (const [, id, body] of classArticles) {
   const levelSections = body.match(/<h4>Schopnosti podle úrovní<\/h4>/g) || [];
@@ -53,6 +61,29 @@ const barbar = classArticles[0][2];
 const fighter = classArticles.find(match => match[1] === 'fighter')[2];
 const monk = classArticles.find(match => match[1] === 'monk')[2];
 const rogue = classArticles.find(match => match[1] === 'rogue')[2];
+const bard = classArticles.find(match => match[1] === 'bard')[2];
+const cleric = classArticles.find(match => match[1] === 'cleric')[2];
+const druid = classArticles.find(match => match[1] === 'druid')[2];
+const paladinGuide = classArticles.find(match => match[1] === 'paladin')[2];
+const rangerGuide = classArticles.find(match => match[1] === 'ranger')[2];
+const wizard = classArticles.find(match => match[1] === 'wizard')[2];
+const sorcerer = classArticles.find(match => match[1] === 'sorcerer')[2];
+const warlock = classArticles.find(match => match[1] === 'warlock')[2];
+for (const phrase of ['6 + oprava Odolnosti (CON)', '1k6', 'Odolnost (CON) a Charisma (CHA)', '4 triky a 2 kouzla 1. úrovně',
+  '2 kouzelné pozice 1. úrovně', 'zná svá kouzla', 'důkladném odpočinku', 'Dračí rodokmen (Draconic Bloodline)',
+  'Divoká magie (Wild Magic)', 'bílý/chlad', 'bronzový/blesk', 'černý/kyselina', 'měděný/kyselina',
+  'modrý/blesk', 'mosazný/oheň', 'rudý/oheň', 'stříbrný/chlad', 'zelený/jed', 'zlatý/oheň',
+  'zdvojnásobíš bonus zdatnosti', '13 + oprava Obratnosti', 'Metamagii (Metamagic) na 3. úrovni',
+  'Přílivy chaosu (Tides of Chaos)', 'čarodějné body (Sorcery Points)']) {
+  assert.ok(sorcerer.includes(phrase), `sorcerer guide includes ${phrase}`);
+}
+for (const phrase of ['8 + oprava Odolnosti (CON)', '1k8', 'Moudrost (WIS) a Charisma (CHA)',
+  '2 triky a 2 černokněžníkova kouzla 1. úrovně', 'jednu paktovou pozici 1. úrovně', 'krátkém nebo důkladném odpočinku',
+  'Rozšířené seznamy kouzel', 'Arcivíla (The Archfey)', 'Běs (The Fiend)', 'Prastarý (The Great Old One)', 'Vílí vzezření (Fey Presence)', 'Požehnání Temného (Dark One&#39;s Blessing)',
+  'Probuzená mysl (Awakened Mind)', 'Pakt čepele (Pact of the Blade)', 'Pakt řetězu (Pact of the Chain)',
+  'Pakt rukověti (Pact of the Tome)', 'až na 3. úrovni']) {
+  assert.ok(warlock.includes(phrase), `warlock guide includes ${phrase}`);
+}
 assert.match(barbar, /Zacházení se zvířaty \(Animal Handling\)/);
 assert.match(barbar, /Dokud nemáš oblečenou těžkou zbroj, máš při Zuřivosti/);
 assert.match(fighter, /\(a\) drátěná zbroj \(Chain Mail\), nebo/);
@@ -71,6 +102,123 @@ assert.match(rogue, /Do běžného rozhovoru můžeš ukrýt tajnou zprávu/);
 assert.match(rogue, /Předání takové zprávy trvá čtyřikrát déle/);
 assert.match(rogue, /Znáš také tajné značky a symboly/);
 assert.doesNotMatch(rogue, /ověřením Moudrosti \(Vnímání\).*Mrštnosti rukou/);
+for (const phrase of ['8 + oprava Odolnosti (CON)', '1k8', 'ruční kuše', 'dlouhé meče', 'tři hudební nástroje',
+  'Obratnost (DEX) a Charisma (CHA)', 'libovolné 3', '2 triky a 4 kouzla 1. úrovně',
+  'SO záchrany kouzla', 'bonusu zdatnosti +2 a opravě Charismatu +3', 'máš SO 13 a útočnou opravu +5',
+  'rituál', 'o 10 minut déle', '60 stop (12 sáhů, 12 polí)', 'Během následujících 10 minut',
+  'po hodu d20, ale předtím, než Vypravěč oznámí výsledek', 'nejméně 1', 'nemůžeš povzbudit sám sebe',
+  'použití inspirace ani její trvání automaticky nesleduje', 'Bardskou kolej si vybereš až na 3. úrovni']) {
+  assert.ok(bard.includes(phrase), `bard guide includes ${phrase}`);
+}
+assert.match(bard, /může jednou přičíst k ověření vlastnosti \(včetně dovednosti\), hodu na útok nebo záchrannému hodu/);
+for (const phrase of ['8 + oprava Odolnosti (CON)', '1k8', 'lehké a střední zbroje, štíty', 'všechny jednoduché zbraně',
+  'Moudrost (WIS) a Charisma (CHA)', 'vyber si 2 z Historie (History), Lékařství (Medicine), Náboženství (Religion), Přesvědčování (Persuasion) a Vhled (Insight)',
+  '3 klerické triky', '2 kouzelné pozice 1. úrovně', 'oprava Moudrosti + úroveň klerika, nejméně 1',
+  'Při WIS 16 (+3) si na 1. úrovni připravíš 4 běžná kouzla', 'celkem tedy 6 připravených kouzel, ale stále jen 2 pozice',
+  'nejméně 1 minutu za každou úroveň každého připravovaného kouzla', 'Stejné připravené kouzlo můžeš seslat znovu',
+  'Bonus k útoku kouzlem', 'SO záchrany kouzla', 'pokud ho máš připravené', 'o 10 minut déle',
+  'svatý symbol', 'Božská přízeň (Channel Divinity)', 'až na 2. úrovni', 'Kněžský balíček',
+  'pokynů vedoucího kroužku']) {
+  assert.ok(cleric.includes(phrase), `cleric guide includes ${phrase}`);
+}
+const domainSections = [...cleric.matchAll(/<details><summary>(Doména [^<]+)<\/summary>([\s\S]*?)<\/details>/g)];
+assert.deepEqual(domainSections.map(([, title]) => title), [
+  'Doména Bouře (Tempest Domain)', 'Doména Příroda (Nature Domain)', 'Doména Světlo (Light Domain)',
+  'Doména Šalba (Trickery Domain)', 'Doména Válka (War Domain)', 'Doména Znalost (Knowledge Domain)', 'Doména Život (Life Domain)',
+]);
+const domainSpells = {
+  'Doména Bouře (Tempest Domain)': ['Hromová vlna (Thunderwave)', 'Oblak mlhy (Fog Cloud)'],
+  'Doména Příroda (Nature Domain)': ['Mluv se zvířaty (Speak with Animals)', 'Přátelství zvířat (Animal Friendship)'],
+  'Doména Světlo (Light Domain)': ['Hořící ruce (Burning Hands)', 'Vílí oheň (Faerie Fire)'],
+  'Doména Šalba (Trickery Domain)': ['Přestrojení (Disguise Self)', 'Zmam osobu (Charm Person)'],
+  'Doména Válka (War Domain)': ['Přízeň bohů (Divine Favor)', 'Štít víry (Shield of Faith)'],
+  'Doména Znalost (Knowledge Domain)': ['Rozkaz (Command)', 'Určení (Identify)'],
+  'Doména Život (Life Domain)': ['Požehnání (Bless)', 'Zhoj zranění (Cure Wounds)'],
+};
+const domainFeatures = {
+  'Doména Bouře (Tempest Domain)': ['Bonusové zdatnosti (Bonus Proficiencies)', 'Hněv bouřky (Wrath of the Storm)', '2k8 bleskového nebo hromového zranění', 'Použití: oprava Moudrosti, nejméně 1'],
+  'Doména Příroda (Nature Domain)': ['Akolyta přírody (Acolyte of Nature)', 'jeden druidský trik', 'Zacházení se zvířaty (Animal Handling)', 'Bonusová zdatnost (Bonus Proficiency)'],
+  'Doména Světlo (Light Domain)': ['Bonusový trik (Bonus Cantrip)', 'Ochranný záblesk (Warding Flare)', 'reakcí způsobit nevýhodu', 'Rozhodni se před určením'],
+  'Doména Šalba (Trickery Domain)': ['Požehnání šejdíře (Blessing of the Trickster)', 'Akcí se dotkneš jiného ochotného tvora než sebe', 'výhodu k ověřením Obratnosti (Plížení/Stealth)', '1 hodinu'],
+  'Doména Válka (War Domain)': ['Bonusové zdatnosti (Bonus Proficiencies)', 'Válečný kněz (War Priest)', 'akci Útok', 'bonusovou akcí jednou zaútočit zbraní', 'Počet použití je oprava Moudrosti, nejméně 1'],
+  'Doména Znalost (Knowledge Domain)': ['Požehnání znalosti (Blessings of Knowledge)', 'Naučíš se dva jazyky', 'dvojnásobný bonus zdatnosti', 'Kvalifikaci (Expertise)'],
+  'Doména Život (Life Domain)': ['Bonusová zdatnost (Bonus Proficiency)', 'Následovník života (Disciple of Life)', '2 + úroveň kouzla'],
+};
+for (const [, title, body] of domainSections) {
+  for (const spell of domainSpells[title]) assert.ok(body.includes(spell), `${title}: includes ${spell}`);
+  for (const feature of domainFeatures[title]) assert.ok(body.includes(feature), `${title}: includes ${feature}`);
+}
+for (const phrase of ['2k8 bleskového nebo hromového zranění', 'reakci', 'jeden druidský trik', 'Zacházení se zvířaty (Animal Handling)',
+  'těžké zbroje', 'trik Světlo (Light)', 'Ochranný záblesk (Warding Flare)', 'nevýhodu k jeho hodu na útok',
+  'jiného ochotného tvora než sebe', 'Válečný kněz (War Priest)', 'bonusovou akcí jednou zaútočit zbraní',
+  'Naučíš se dva jazyky', 'dvojnásobný bonus zdatnosti', 'Kvalifikaci (Expertise)',
+  'Následovník života (Disciple of Life)', '2 + úroveň kouzla', '1k8 + 3 + 3 životů']) {
+  assert.ok(cleric.includes(phrase), `cleric domains include ${phrase}`);
+}
+for (const phrase of ['8 + oprava Odolnosti (CON)', '1k8', 'bylinkářská souprava (Herbalism Kit)',
+  'Inteligence (INT) a Moudrost (WIS)', 'vyber si 2 z Arkána (Arcana)', 'Zacházení se zvířaty (Animal Handling)', 'kovové zbroje ani nepoužívají kovové štíty',
+  'se nevztahuje na všechny kovové předměty ani zbraně', 'Druidština (Druidic)',
+  'ověřením Moudrosti (Vnímání) se SO 15', 'Znalci druidštiny si jich automaticky všimnou',
+  '2 druidské triky', '2 pozice kouzel 1. úrovně', 'oprava Moudrosti + úroveň druida, nejméně 1',
+  'Po důkladném odpočinku můžeš seznam připravených kouzel změnit', 'pokud ho máš připravené',
+  'o 10 minut déle', 'dřevěný štít', 'Zvířecí podobu získáš až na 2. úrovni', 'Druidský kruh si také zvolíš až na 2. úrovni',
+  'pokynů vedoucího kroužku']) {
+  assert.ok(druid.includes(phrase), `druid guide includes ${phrase}`);
+}
+for (const phrase of ['10 + oprava Odolnosti (CON)', '1k10', 'všechny zbroje a štíty', 'všechny jednoduché a vojenské zbraně',
+  'Moudrost (WIS) a Charisma (CHA)', 'Atletika (Athletics)', 'Vhled (Insight)', 'vyber si 2 z',
+  'Božský smysl (Divine Sense)', 'Léčivý dotek (Lay on Hands)', '60 stop (12 sáhů, 12 polí)',
+  'Do konce svého následujícího tahu', 'běsů (Fiends), nebešťanů (Celestials) a nemrtvých (Undead)',
+  'úplným krytem', 'posvěcených nebo znesvěcených míst a předmětů', '1 + oprava Charismatu (CHA)',
+  'neodhalí všechny nestvůry', 'obecné přesvědčení', 'přesnou identitu nebo jméno',
+  '5 × úroveň paladina', 'Akcí se dotkneš tvora', 'můžeš i sebe',
+  'rozdělit mezi více použití', 'utratit 5 bodů za vyléčení jedné nemoci', 'neutralizaci jednoho jedu',
+  'nemrtvé (Undead) ani výtvory (Constructs)', 'ne po krátkém', 'automaticky nepočítá',
+  'až na 2. úrovni', 'Boží úder (Divine Smite)', 'Božské zdraví (Divine Health)', 'Posvátná přísaha (Sacred Oath)',
+  'drátěnou zbroj', 'svatý symbol', 'podle pokynů vedoucího kroužku']) {
+  assert.ok(paladinGuide.includes(phrase), `paladin guide includes ${phrase}`);
+}
+assert.match(paladinGuide, /Na 1\. úrovni ze svého povolání nemáš triky, připravená paladinská kouzla ani kouzelné pozice/);
+assert.match(paladinGuide, /1 \+ oprava Charismatu \(CHA\)[\s\S]*?Při CHA 16 \(\+3\) máš 4 použití/);
+assert.match(paladinGuide, /Každá nemoc a každý jed stojí samostatných 5 bodů/);
+const favoredTypes = ['Běsi (Fiends)', 'draci (Dragons)', 'elementálové (Elementals)', 'nebešťané (Celestials)',
+  'nemrtví (Undead)', 'obludy (Monstrosities)', 'obři (Giants)', 'rostliny (Plants)', 'slizy (Oozes)',
+  'víly (Fey)', 'výtvory (Constructs)', 'zrůdy (Aberrations)', 'zvířata (Beasts)'];
+for (const phrase of favoredTypes) assert.ok(rangerGuide.toLowerCase().includes(phrase.toLowerCase()), `ranger favored enemy includes ${phrase}`);
+for (const phrase of ['10 + oprava Odolnosti (CON)', '1k10', 'lehké a střední zbroje, štíty',
+  'všechny jednoduché a vojenské zbraně', 'Síla (STR) a Obratnost (DEX)', 'vyber si 3 z',
+  'Plížení (Stealth)', 'Zacházení se zvířaty (Animal Handling)', 'Vyšetřování (Investigation)',
+  'dvě konkrétní humanoidní rasy', 'gnoly a orky', 'výhodu k ověřením Moudrosti (Přežití)',
+  'ověřením Inteligence, když si o nich vybavuješ informace', 'jeden jazyk podle výběru',
+  'automatický bonus k útoku ani ke zranění', 'trvalou Kvalifikaci v Přežití',
+  'Arktida (Arctic)', 'Bažina (Swamp)', 'Hory (Mountain)', 'Hvozd neboli les (Forest)',
+  'Pláně (Grassland)', 'Pobřeží (Coast)', 'Poušť (Desert)', 'Temné říše (Underdark)',
+  'ověření Inteligence nebo Moudrosti související s oblíbeným terénem', 'dvojnásobný bonus zdatnosti',
+  'běžný bonus zdatného Přežití +5', '3 + 2 × 2 = +7', 'Nenastavuj trvalou Kvalifikaci',
+  'alespoň hodinu v oblíbeném terénu', 'Těžký terén nezpomaluje cestování družiny',
+  'Družina se neztratí, pokud to nezpůsobí magie', 'stále si všímáš nebezpečí',
+  'pohybovat nenápadně běžným tempem', 'dvojnásobné množství jídla',
+  'přesný počet tvorů, jejich velikostní kategorii a stáří jejich stop',
+  'Hodinová podmínka se vztahuje na cestovní výhody', 'při pohybu v boji',
+  'až na 2. úrovni', 'Lovce (Hunter)', 'Pána zvířat (Beast Master)', 'dlouhý luk', '20 šípy']) {
+  assert.ok(rangerGuide.includes(phrase), `ranger guide includes ${phrase}`);
+}
+assert.match(rangerGuide, /Na 1\. úrovni ze svého povolání nemáš triky, známá hraničářská kouzla ani kouzelné pozice/);
+assert.match(rangerGuide, /Pokud už jiný účinek bonus zdatnosti zdvojnásobil, nezdvojnásobuješ ho znovu/);
+assert.match(rangerGuide, /Hodinová podmínka se vztahuje na cestovní výhody, ne na předchozí situační dvojnásobný bonus/);
+assert.match(rangerGuide, /případnou rasovou magii nebo rasový trik používáš podle jejich vlastních pravidel/i);
+for (const phrase of ['6 + oprava Odolnosti (CON)', '1k6', 'dýky, šipky, praky, hole a lehké kuše',
+  'Historie (History), Lékařství (Medicine), Arkána (Arcana), Náboženství (Religion), Pátrání (Investigation) a Vhled (Insight)',
+  '6 kouzel 1. úrovně', '2 hodiny a stojí 50 zl', '3 triky', '2 pozice kouzel 1. úrovně',
+  'opravě Inteligence + úroveň kouzelníka (nejméně 1)', 'při INT 16 máš opravu +3 a na 1. úrovni si připravíš 4 kouzla',
+  'alespoň 1 minutu', 'nemusíš ho mít připravené', 'Zotavení mystiky (Arcane Recovery)',
+  'Jednou za den při krátkém odpočinku', 'polovinu tvé úrovně kouzelníka zaokrouhlenou nahoru',
+  '6. úrovně nebo vyšší', 'obnovit jednu pozici 1. úrovně', 'nezvyšuje tvůj běžný počet pozic',
+  'Mystickou tradici si vybereš až na 2. úrovni']) {
+  assert.ok(wizard.includes(phrase), `wizard guide includes ${phrase}`);
+}
+assert.match(wizard, /pokud ho máš v knize; nemusíš ho mít připravené/);
+assert.doesNotMatch(wizard, /Obnova magie \(Arcane Recovery\)/, 'all wizard guide mentions use the PHB name');
 const rogueSkillList = rogue.match(/<strong>Důležité vlastnosti:[\s\S]*?<\/details>[\s\S]*?<strong>Dovednosti:<\/strong> ([^<]+)<\/li>/)?.[1]
   ?? rogue.match(/<strong>Dovednosti:<\/strong> ([^<]+)<\/li>/)?.[1];
 assert.ok(rogueSkillList, 'rogue skill choices are present');
@@ -132,7 +280,19 @@ assert.match(elf, /Citlivost na sluneční světlo/);
 assert.match(elf, /Od 1\. úrovně.*Od 3\. úrovně.*Od 5\. úrovně/);
 const rockGnome = articles.find(match => match[1] === 'gnome')[2];
 assert.match(rockGnome, /nejvýše tři/);
-assert.match(rockGnome, /24 hodin/);
+assert.match(rockGnome, /po 24 hodinách přestane fungovat, pokud ho za 1 hodinu neopravíš/);
+assert.match(rockGnome, /S kutilským nářadím můžeš za 1 hodinu a materiál za 10 zl\./);
+assert.match(rockGnome, /rozebráním získáš materiál zpět/);
+assert.match(rockGnome, /<strong>Zapalovač:<\/strong> Vytváří malý plamínek, kterým můžeš zapálit svíčku, pochodeň nebo táborový oheň\. Každé použití vyžaduje jednu akci\. Zapalovač můžeš používat opakovaně, dokud zařízení funguje\./);
+assert.doesNotMatch(rockGnome, /Zapalovač funguje jen jednou/);
+const storyHelp = html.match(/<div class="story-background-help-content">([\s\S]*?)<\/div>\s*<\/div>\s*<\/dialog>/)?.[1];
+assert.ok(storyHelp, 'story background help exists');
+assert.match(storyHelp, /Příběhové pozadí je tvůj vlastní příběh/);
+assert.match(storyHelp, /tvůj příběh nemusí odpovídat zázemí, které si vybereš ve Studentském průkazu/);
+assert.match(storyHelp, /Klidně kombinuj různé nápady nebo vymysli něco úplně vlastního/);
+for (const label of ['Mudrc (Sage)', 'Cechovní řemeslník (Guild Artisan)', 'Lidový hrdina (Folk Hero)', 'Šlechtic (Noble)', 'Uličník (Urchin)', 'Akolyta (Acolyte)', 'Umělec (Entertainer)', 'Námořník (Sailor)', 'Poustevník (Hermit)', 'Šarlatán (Charlatan)', 'Zločinec (Criminal)']) {
+  assert.ok(storyHelp.includes(label), `story background sample retained: ${label}`);
+}
 assert.match(articles[3][2], /dvojnásobek zdatnostního bonusu/);
 assert.match(articles[7][2], /Sesílací vlastností je Charisma/);
 assert.match(articles[7][2], /Každé z těchto dvou kouzel.*jednou.*důkladném odpočinku/);

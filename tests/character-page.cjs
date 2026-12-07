@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const { resolve } = require('node:path');
 const dataSource = readFileSync(resolve(__dirname, '../public/characters.js'), 'utf8').replaceAll('export async', 'async');
 const pageSource = readFileSync(resolve(__dirname, '../public/character.js'), 'utf8')
+  .replace("import { validFeatures, copyFeatures, patchFeature, createCounter, changeCounterCurrent, restoreCounter, resizeCounter } from './character-features.js';", readFileSync(resolve(__dirname, '../public/character-features.js'), 'utf8').replaceAll('export function', 'function'))
   .replace("import { SKILLS, abilityValues, proficiencyBonus, skillValues, validHpDelta, adjustedHp } from './character-rules.js';", readFileSync(resolve(__dirname, '../public/character-rules.js'), 'utf8').replaceAll('export const', 'const').replaceAll('export function', 'function'))
   .replace("import { automaticSpellSlots, restoreAllSpellSlots, serializeSpellSlotState, setManualCorrection, spellSlotStateFromRecord } from './spell-slots.js';", readFileSync(resolve(__dirname, '../public/spell-slots.js'), 'utf8').replaceAll('export function', 'function'))
   .replace("import { renderSpellGroups, spellLevelName } from './spell-groups.js';", readFileSync(resolve(__dirname, '../public/spell-groups.js'), 'utf8').replace(/^import .*;\r?\n/m, '').replaceAll('export function', 'function'))
@@ -24,12 +25,12 @@ const backgroundLabels = new Map([
   ['Hermit', 'Poustevník (Hermit)'], ['Noble', 'Šlechtic (Noble)'], ['Outlander', 'Poutník z divočiny (Outlander)'],
   ['Sage', 'Učenec (Sage)'], ['Sailor', 'Námořník (Sailor)'], ['Soldier', 'Voják (Soldier)'], ['Urchin', 'Dítě ulice (Urchin)'],
 ]);
-const base = { id, name: 'Eliška', background: null, story_background: null, inventory: null, notes: null, spells: [], race_code: null, subrace_code: null, class_code: null, level: null, portrait_path: null, ac: null, ac_note: null, xp: null, current_hp: null, max_hp: null,
+const base = { id, name: 'Eliška', features: [], background: null, story_background: null, inventory: null, notes: null, spells: [], race_code: null, subrace_code: null, class_code: null, level: null, portrait_path: null, ac: null, ac_note: null, xp: null, current_hp: null, max_hp: null,
   ...Object.fromEntries(abilityKeys.map(key => [key, null])) };
 
 async function page(query, row = base, error = null, leader = false, authorized = true, portraitControl = {}, visibilityRows = [{ section_id: 'abilities', is_visible: true }]) {
   const elements = Object.fromEntries(['home-link', 'load-status', 'student-card', 'character-name', 'character-race', 'subrace-field', 'character-subrace',
-    'skills', 'skills-count', 'skills-expertise-count', 'character-skills', 'skills-status', 'skills-retry', 'features', 'character-features', 'features-form', 'features-form-title', 'feature-name', 'feature-note', 'feature-save', 'feature-cancel', 'feature-error', 'features-status', 'student-pages', 'tab-card', 'tab-spells', 'tab-inventory', 'tab-notes', 'panel-card', 'panel-spells', 'panel-inventory', 'panel-notes', 'spells', 'spell-slots', 'spell-slot-restore', 'spell-slot-adjustments', 'spell-slot-settings', 'spell-slot-settings-rows', 'spell-slot-settings-error', 'spell-slot-settings-close', 'spell-slot-adjustment-save', 'spell-slot-adjustment-reset', 'spell-slot-error', 'spell-slot-status', 'character-spells', 'spells-form', 'spells-form-title', 'spell-english-name', 'spell-czech-name', 'spell-level', 'spell-note', 'spell-save', 'spell-cancel', 'spells-error', 'spells-status', 'game-link', 'game-navigation-status',
+    'skills', 'skills-count', 'skills-expertise-count', 'character-skills', 'skills-status', 'skills-retry', 'features', 'character-features', 'features-form', 'features-form-title', 'feature-name', 'feature-note', 'feature-reminder', 'feature-reminder-count', 'feature-counter-enabled', 'feature-counter-max', 'feature-save', 'feature-cancel', 'feature-error', 'features-status', 'student-pages', 'tab-card', 'tab-spells', 'tab-inventory', 'tab-notes', 'panel-card', 'panel-spells', 'panel-inventory', 'panel-notes', 'spells', 'spell-slots', 'spell-slot-restore', 'spell-slot-adjustments', 'spell-slot-settings', 'spell-slot-settings-rows', 'spell-slot-settings-error', 'spell-slot-settings-close', 'spell-slot-adjustment-save', 'spell-slot-adjustment-reset', 'spell-slot-error', 'spell-slot-status', 'character-spells', 'spells-form', 'spells-form-title', 'spell-english-name', 'spell-czech-name', 'spell-level', 'spell-note', 'spell-save', 'spell-cancel', 'spells-error', 'spells-status', 'game-link', 'game-navigation-status',
     'spell-slot-info', 'spell-add-open', 'spell-form-dialog', 'spell-form-close', 'story-background', 'story-background-toggle', 'story-background-info', 'story-background-dialog', 'story-background-dialog-close', 'character-story-background', 'edit-story-background', 'story-background-status', 'error-story-background', 'story-background-hint', 'story-background-count',
     'notes-hint', 'notes-count', 'notes-help',
     'notes', 'notes-toggle', 'character-notes', 'edit-notes', 'notes-status', 'error-notes',
@@ -64,6 +65,7 @@ async function page(query, row = base, error = null, leader = false, authorized 
       setAttribute(key, value) { this.attributes[key] = value; },
       getAttribute(key) { return this.attributes[key] ?? null; },
       addEventListener(event, handler) { this.handlers[event] = handler; },
+      focus() { this.focused = true; },
       classList: { add(value) { result.className = `${result.className} ${value}`.trim(); } },
     };
     Object.defineProperty(result, 'textContent', {
@@ -114,8 +116,13 @@ async function page(query, row = base, error = null, leader = false, authorized 
     if (name === 'player_update_character') {
       const patch = { ...args.p_patch };
       if (control.wait) await control.wait;
+      if (control.commitThenError) {
+        Object.assign(row, patch);
+        return { data: null, error: { code: 'network' } };
+      }
       if (control.error) return { data: null, error: control.error };
       const next = { ...row, ...patch };
+      if (patch.features && control.confirmedFeatures) next.features = control.confirmedFeatures;
       if (Object.hasOwn(patch, 'race_code') && patch.race_code !== row.race_code) next.subrace_code = null;
       if (Object.hasOwn(patch, 'max_hp') && next.max_hp !== null && next.current_hp > next.max_hp) next.current_hp = next.max_hp;
       if (next.current_hp < 0 || next.max_hp < 0 || (next.current_hp !== null && next.max_hp !== null && next.current_hp > next.max_hp)) {
@@ -123,8 +130,14 @@ async function page(query, row = base, error = null, leader = false, authorized 
       }
       writes.push(patch);
       Object.assign(row, next);
-    } else { assert.equal(name, 'player_character'); reads++; }
-    return { data: error ? null : [{ ...row }], error };
+    } else {
+      assert.equal(name, 'player_character'); reads++;
+      if (control.readError) return {data:null,error:control.readError};
+    }
+    const reply = { ...row };
+    const replyWait = control.replyWait?.[Object.keys(args.p_patch ?? {})[0]];
+    if (replyWait) await replyWait;
+    return { data: error ? null : [reply], error };
   }, from() { assert.fail('Direct table access is forbidden'); } };
   const portraitCalls = [];
   let now = 0, timerId = 0;
@@ -802,13 +815,13 @@ async function page(query, row = base, error = null, leader = false, authorized 
   assert.equal(JSON.stringify(manageFeatures.writes.at(-1)), JSON.stringify({ features: [{ name: 'Odolnost', note: 'Výhoda proti jedu.' }] }));
   assert.equal(featureControls['character-features'].children.length, 1);
   assert.equal(featureControls['feature-name'].value, '');
-  const featureActions = featureControls['character-features'].children[0].children[2];
+  const featureActions = featureControls['character-features'].children[0].children.find(node => node.className === 'feature-item-actions');
   featureActions.children[0].handlers.click();
   assert.equal(featureControls['feature-name'].value, 'Odolnost');
   featureControls['feature-note'].value = 'Odolává jedu.';
   await featureControls['features-form'].handlers.submit({ preventDefault() {} });
   assert.equal(JSON.stringify(manageFeatures.writes.at(-1)), JSON.stringify({ features: [{ name: 'Odolnost', note: 'Odolává jedu.' }] }));
-  await featureControls['character-features'].children[0].children[2].children[1].handlers.click();
+  await featureControls['character-features'].children[0].children.find(node => node.className === 'feature-item-actions').children[1].handlers.click();
   assert.equal(JSON.stringify(manageFeatures.writes.at(-1)), JSON.stringify({ features: [] }));
   assert.equal(featureControls['character-features'].textContent, 'Zatím nemáš zapsané žádné schopnosti.');
   featureControls['feature-name'].value = 'Neuložená';
@@ -817,6 +830,8 @@ async function page(query, row = base, error = null, leader = false, authorized 
   assert.equal(featureControls['feature-name'].value, 'Neuložená', 'failed saves retain the draft');
   assert.match(featureControls['feature-error'].textContent, /Nepodařilo/);
   manageFeatures.control.error = null;
+  await featureControls['features-form'].handlers.submit({ preventDefault() {} }); // refresh only after uncertain write
+  assert.equal(manageFeatures.writes.length, 3);
   let finishFeatureSave;
   manageFeatures.control.wait = new Promise(resolve => { finishFeatureSave = resolve; });
   const firstFeatureSave = featureControls['features-form'].handlers.submit({ preventDefault() {} });
@@ -834,6 +849,348 @@ async function page(query, row = base, error = null, leader = false, authorized 
   const maximum = await page(`?character_id=${id}`, { ...base, features: maximumFeatures }, null, false, true, {}, [{ section_id: 'features', is_visible: true }]);
   assert.equal(maximum.elements['feature-save'].disabled, true);
   assert.match(maximum.elements['features-status'].textContent, /100/);
+  {
+  const extension = { name: 'Léčivý dotek', note: 'Léčení dotykem.', reminder: 'Mohu léčit kamaráda.', counter: { max: 5, current: 2 } };
+  const featureVisibility = [{ section_id: 'features', is_visible: true }];
+  const preserved = await page(`?character_id=${id}`, { ...base, features: [extension] }, null, false, true, {}, featureVisibility);
+  const pe = preserved.elements;
+  assert.equal(preserved.writes.length, 0, 'loading never writes features');
+  const submitFeature = () => pe['features-form'].handlers.submit({ preventDefault() {} });
+  pe['character-features'].children[0].children.find(node => node.className === 'feature-item-actions').children[0].handlers.click();
+  pe['feature-note'].value = 'Nová poznámka.';
+  await submitFeature();
+  assert.deepEqual(JSON.parse(JSON.stringify(preserved.writes.at(-1).features[0])), { ...extension, note: 'Nová poznámka.' });
+  pe['character-features'].children[0].children.find(node => node.className === 'feature-item-actions').children[0].handlers.click();
+  pe['feature-name'].value = 'Nový název';
+  await submitFeature();
+  assert.deepEqual(JSON.parse(JSON.stringify(preserved.writes.at(-1).features[0])), { ...extension, name: 'Nový název', note: 'Nová poznámka.' });
+  const expectedExtended = JSON.parse(JSON.stringify(preserved.writes.at(-1).features[0]));
+  pe['feature-name'].value = 'Jiná';
+  await submitFeature();
+  assert.deepEqual(JSON.parse(JSON.stringify(preserved.writes.at(-1).features)), [expectedExtended, { name: 'Jiná', note: '' }]);
+  await pe['character-features'].children[1].children.find(node => node.className === 'feature-item-actions').children[1].handlers.click();
+  assert.deepEqual(JSON.parse(JSON.stringify(preserved.writes.at(-1).features)), [expectedExtended]);
+  // The next operation must use what the server confirmed, not what was submitted.
+  preserved.control.confirmedFeatures = [{ ...expectedExtended, note: 'Potvrzeno serverem' }];
+  pe['feature-name'].value = 'Další';
+  await submitFeature();
+  preserved.control.confirmedFeatures = null;
+  pe['feature-name'].value = 'Poslední';
+  await submitFeature();
+  assert.equal(preserved.writes.at(-1).features[0].note, 'Potvrzeno serverem');
+  for (const bad of [null, {}, [extension, { name: 'Vadná' }], [extension, { ...extension, extra: 1 }]]) {
+    const invalid = await page(`?character_id=${id}`, { ...base, features: bad }, null, false, true, {}, featureVisibility);
+    assert.match(invalid.elements['character-features'].textContent, /Neplatná/);
+    assert.equal(invalid.elements['feature-save'].disabled, true);
+    await invalid.elements['features-form'].handlers.submit({ preventDefault() {} });
+    assert.equal(invalid.writes.length, 0);
+  }
+  // A committed write with a lost response: refresh only, never silently replay the old index.
+  const uncertain = await page(`?character_id=${id}`, { ...base, features: [extension] }, null, false, true, {}, featureVisibility);
+  const ue = uncertain.elements;
+  ue['character-features'].children[0].children.find(node => node.className === 'feature-item-actions').children[0].handlers.click();
+  ue['feature-note'].value = 'Rozepsaná změna';
+  uncertain.control.commitThenError = true;
+  await ue['features-form'].handlers.submit({ preventDefault() {} });
+  uncertain.control.commitThenError = false;
+  uncertain.row.features = [{ name: 'Vložená jinde', note: '' }, extension];
+  const requestsBeforeRefresh = uncertain.rpcCalls.length;
+  await ue['features-form'].handlers.submit({ preventDefault() {} });
+  assert.equal(uncertain.rpcCalls.length, requestsBeforeRefresh + 1);
+  assert.equal(uncertain.rpcCalls.at(-1).name, 'player_character');
+  assert.equal(ue['feature-note'].value, 'Rozepsaná změna');
+  await ue['features-form'].handlers.submit({ preventDefault() {} });
+  assert.equal(uncertain.writes.length, 0, 'stale index cannot be replayed');
+  ue['character-features'].children[1].children.find(node => node.className === 'feature-item-actions').children[0].handlers.click();
+  assert.equal(ue['feature-note'].value, 'Rozepsaná změna');
+  await ue['features-form'].handlers.submit({ preventDefault() {} });
+  assert.equal(uncertain.writes.at(-1).features[1].note, 'Rozepsaná změna');
+  assert.equal(uncertain.writes.at(-1).features[0].name, 'Vložená jinde');
+  // Whole-row replies from unrelated fields may arrive late in either direction.
+  const isolated = await page(`?character_id=${id}`, { ...base, features: [extension], current_hp: 5, max_hp: 10 }, null, false, true, {}, featureVisibility);
+  const ie = isolated.elements;
+  let releaseHp;
+  isolated.control.replyWait = { current_hp: new Promise(resolve => { releaseHp = resolve; }) };
+  const hpWrite = ie['hp-plus'].handlers.click();
+  ie['character-features'].children[0].children.find(node => node.className === 'feature-item-actions').children[0].handlers.click();
+  ie['feature-note'].value = 'Novější schopnosti';
+  await ie['features-form'].handlers.submit({ preventDefault() {} });
+  releaseHp(); await hpWrite;
+  ie['feature-name'].value = 'Další schopnost';
+  await ie['features-form'].handlers.submit({ preventDefault() {} });
+  assert.equal(isolated.writes.at(-1).features[0].note, 'Novější schopnosti');
+  let releaseFeatures;
+  isolated.control.replyWait = { features: new Promise(resolve => { releaseFeatures = resolve; }) };
+  ie['character-features'].children[0].children.find(node => node.className === 'feature-item-actions').children[0].handlers.click();
+  ie['feature-note'].value = 'Jiný souběh';
+  const featureWrite = ie['features-form'].handlers.submit({ preventDefault() {} });
+  assert.equal(ie['character-features'].children[1].children.find(node => node.className === 'feature-item-actions').children[1].disabled, true);
+  const beforeBlocked = isolated.rpcCalls.length;
+  await ie['character-features'].children[1].children.find(node => node.className === 'feature-item-actions').children[1].handlers.click();
+  await ie['features-form'].handlers.submit({ preventDefault() {} });
+  assert.equal(isolated.rpcCalls.length, beforeBlocked, 'other feature writes are blocked without a queue');
+  await ie['hp-plus'].handlers.click();
+  releaseFeatures(); await featureWrite;
+  await ie['hp-plus'].handlers.click();
+  assert.equal(isolated.writes.at(-1).current_hp, 8, 'feature reply cannot roll back newer local HP');
+  }
+  {
+    const visibility = [{ section_id: 'features', is_visible: true }];
+    const original = { name: 'Léčivý dotek', note: 'Poznámka', reminder: 'Zachovat připomínku', counter: {max:5,current:5} };
+    const other = {name:'Jiná schopnost',note:'Beze změny',reminder:'Druhá připomínka',counter:{max:1,current:1}};
+    const make = async (feature = original, leader = false, settings = visibility) => page(
+      `?${leader ? 'mode=leader&' : ''}character_id=${id}`, { ...base, features: [JSON.parse(JSON.stringify(feature)), other] }, null, leader, true, {}, settings);
+    const submit = view => view.elements['features-form'].handlers.submit({preventDefault() {}});
+    const edit = (view,index=0) => view.elements['character-features'].children[index].children.find(node => node.className === 'feature-item-actions').children[0].handlers.click();
+    const toggle = (view,checked) => {
+      view.elements['feature-counter-enabled'].checked=checked;
+      view.elements['feature-counter-enabled'].handlers.change();
+    };
+    const counter = (view,index=0) => view.elements['character-features'].children[index].children.find(node => node.className === 'feature-counter');
+    const click = (view,action,index=0) => counter(view,index).children[{minus:1,plus:2,restore:3}[action]].handlers.click();
+    const plain = {name:'Bez zásoby',note:''};
+    const newCounter = await make(plain);
+    assert.equal(counter(newCounter),undefined);
+    assert.equal(newCounter.elements['feature-counter-enabled'].checked,false);
+    assert.equal(newCounter.elements['feature-counter-max'].disabled,true);
+    edit(newCounter); toggle(newCounter,true);
+    assert.equal(newCounter.elements['feature-counter-max'].disabled,false);
+    for (const invalid of ['', '0','101','-1','1.5','text']) {
+      newCounter.elements['feature-counter-max'].value=invalid;
+      await submit(newCounter);
+      assert.equal(newCounter.writes.length,0);
+      assert.match(newCounter.elements['feature-error'].textContent,/celé číslo od 1 do 100/);
+    }
+    newCounter.elements['feature-counter-max'].value='5';
+    await submit(newCounter);
+    assert.deepEqual(JSON.parse(JSON.stringify(newCounter.row.features[0])), {...plain,counter:{max:5,current:5}});
+    assert.equal(counter(newCounter).children[0].textContent,'5/5');
+    const empty = await page(`?character_id=${id}`, {...base,features:[]}, null, false, true, {}, visibility);
+    empty.elements['feature-name'].value='Nová se zásobou'; toggle(empty,true);
+    empty.elements['feature-counter-max'].value='100'; await submit(empty);
+    assert.equal(empty.row.features[0].counter.current,100);
+    assert.equal(empty.rpcCalls.at(-1).args.p_features_format,'features-v1');
+
+    const view = await make();
+    assert.equal(view.writes.length,0);
+    assert.equal(counter(view).children[0].textContent,'5/5');
+    assert.equal(counter(view).children[2].disabled,true);
+    assert.equal(counter(view).children[3].disabled,true);
+    assert.match(counter(view).children[1].attributes['aria-label'],/Odečíst jeden bod: Léčivý dotek/);
+    await click(view,'plus'); await click(view,'restore');
+    assert.equal(view.writes.length,0,'boundary handlers reject even simulated clicks');
+    edit(view);
+    view.elements['feature-note'].value='Rozepsaná poznámka';
+    await click(view,'minus');
+    assert.equal(view.elements['feature-note'].value,'Rozepsaná poznámka');
+    assert.equal(view.elements['feature-counter-max'].value,'5');
+    assert.equal(view.row.features[0].counter.current,4);
+    await submit(view);
+    assert.equal(view.row.features[0].counter.current,4,'saving text cannot restore an old current');
+    assert.equal(view.row.features[0].reminder,original.reminder);
+    assert.deepEqual(JSON.parse(JSON.stringify(view.row.features[1])),other);
+    edit(view); view.elements['feature-counter-max'].value='10';
+    view.elements['feature-note'].value='Další návrh';
+    await click(view,'minus'); // 3/5; latest spent = 2
+    await submit(view);
+    assert.deepEqual(JSON.parse(JSON.stringify(view.row.features[0].counter)),{max:10,current:8});
+
+    for (const [current,oldMax,max,expected] of [[3,5,10,8],[8,10,5,3],[2,10,5,0],[5,5,10,10],[0,5,10,5],[3,5,5,3]]) {
+      const resized = await make({...original,counter:{max:oldMax,current}});
+      edit(resized); resized.elements['feature-counter-max'].value=String(max); await submit(resized);
+      assert.deepEqual(JSON.parse(JSON.stringify(resized.row.features[0].counter)),{max,current:expected});
+    }
+    const latest = await make();
+    edit(latest); latest.elements['feature-note'].value='Zachovat rozepsanou'; latest.elements['feature-counter-max'].value='10';
+    await click(latest,'minus'); await submit(latest);
+    assert.deepEqual(JSON.parse(JSON.stringify(latest.row.features[0].counter)),{max:10,current:9});
+    edit(latest); toggle(latest,false); toggle(latest,true); await submit(latest);
+    assert.equal(latest.row.features[0].counter.current,9,'unsaved off/on must not replenish');
+    edit(latest); toggle(latest,false); await submit(latest);
+    assert.equal(Object.hasOwn(latest.row.features[0],'counter'),false);
+    assert.equal(latest.row.features[0].reminder,original.reminder);
+    assert.equal(counter(latest),undefined);
+    edit(latest); toggle(latest,true); latest.elements['feature-counter-max'].value='5'; await submit(latest);
+    assert.equal(latest.row.features[0].counter.current,5);
+    edit(latest); toggle(latest,false);
+    latest.elements['feature-cancel'].handlers.click();
+    assert.equal(latest.row.features[0].counter.current,5,'cancel does not write disabled configuration');
+
+    const spent = await make({...original,counter:{max:1,current:1}});
+    await click(spent,'minus');
+    assert.equal(counter(spent).children[1].disabled,true);
+    const zeroWrites=spent.writes.length;
+    await click(spent,'minus'); assert.equal(spent.writes.length,zeroWrites);
+    await click(spent,'plus'); assert.equal(spent.row.features[0].counter.current,1);
+    await click(spent,'minus'); await click(spent,'restore');
+    assert.equal(spent.row.features[0].counter.current,1);
+    const partial = await make({...original,counter:{max:5,current:3}});
+    await click(partial,'restore'); assert.equal(partial.row.features[0].counter.current,5);
+
+    const pending = await make();
+    let release;
+    pending.control.wait=new Promise(resolve=>{release=resolve;});
+    const first=click(pending,'minus');
+    const requestCount=pending.rpcCalls.length;
+    assert.equal(counter(pending,1).children[1].disabled,true);
+    assert.equal(pending.elements['feature-counter-enabled'].disabled,true);
+    await click(pending,'minus'); await click(pending,'restore'); await click(pending,'minus',1); await submit(pending);
+    assert.equal(pending.rpcCalls.length,requestCount,'no parallel writes or hidden queue');
+    release(); await first; pending.control.wait=null;
+    assert.equal(pending.row.features[0].counter.current,4);
+    pending.control.confirmedFeatures=[{...original,counter:{max:5,current:2}},other];
+    await click(pending,'minus');
+    assert.equal(counter(pending).children[0].textContent,'2/5');
+    pending.control.confirmedFeatures=null;
+    await click(pending,'minus'); assert.equal(pending.row.features[0].counter.current,1);
+    const reloaded=await page(`?character_id=${id}`, pending.row,null,false,true,{},visibility);
+    assert.equal(counter(reloaded).children[0].textContent,'1/5','mocked persistence after reload');
+
+    const failed=await make(); edit(failed);
+    failed.elements['feature-note'].value='Neztratit'; failed.elements['feature-counter-max'].value='10';
+    failed.control.error={code:'network'};
+    await click(failed,'minus');
+    assert.equal(counter(failed).children[0].textContent,'5/5');
+    assert.equal(failed.elements['feature-note'].value,'Neztratit');
+    assert.equal(failed.elements['feature-counter-max'].value,'10');
+    const afterFailure=failed.rpcCalls.length;
+    // Failed refresh is a read, not another write.
+    failed.control.readError={code:'network'};
+    await click(failed,'minus');
+    assert.equal(failed.rpcCalls.at(-1).name,'player_character');
+    assert.equal(failed.rpcCalls.length,afterFailure+1);
+    assert.equal(failed.writes.length,0);
+    await click(failed,'minus');
+    assert.equal(failed.rpcCalls.at(-1).name,'player_character');
+    assert.equal(failed.writes.length,0,'failed reads leave writes blocked');
+    failed.control.readError=null; failed.control.error=null;
+    await click(failed,'minus');
+    assert.equal(counter(failed).children[0].textContent,'5/5');
+    assert.equal(failed.elements['feature-note'].value,'Neztratit');
+
+    const lost=await make(); edit(lost); lost.elements['feature-note'].value='Návrh zůstane';
+    lost.control.commitThenError=true;
+    await click(lost,'minus');
+    assert.equal(counter(lost).children[0].textContent,'5/5','unconfirmed decrement is not displayed as saved');
+    lost.control.commitThenError=false;
+    const beforeRefresh=lost.rpcCalls.length;
+    await click(lost,'minus');
+    assert.equal(lost.rpcCalls.length,beforeRefresh+1);
+    assert.equal(lost.rpcCalls.at(-1).name,'player_character');
+    assert.equal(counter(lost).children[0].textContent,'4/5','refresh does not decrement again');
+    assert.equal(lost.elements['feature-note'].value,'Návrh zůstane');
+    edit(lost); // Reconfirm the draft's target after loading a changed list.
+    assert.equal(lost.elements['feature-note'].value,'Návrh zůstane');
+    await click(lost,'minus'); assert.equal(lost.row.features[0].counter.current,3);
+    await submit(lost); assert.equal(lost.row.features[0].counter.current,3);
+
+    const leader=await make(original,true);
+    assert.equal(counter(leader).children.length,1,'leader sees only the value');
+    assert.equal(leader.elements['features-form'].hidden,true);
+    await submit(leader); assert.equal(leader.writes.length,0);
+    const hidden=await make(original,false,[{section_id:'features',is_visible:false}]);
+    assert.equal(hidden.elements.features.hidden,true);
+    assert.equal(hidden.writes.length,0);
+    const visibleAgain=await page(`?character_id=${id}`,hidden.row,null,false,true,{},visibility);
+    assert.equal(counter(visibleAgain).children[0].textContent,'5/5');
+    const keyboard=await make({...original,counter:{max:1,current:1}});
+    const minus=counter(keyboard).children[1];
+    keyboard.document.body={}; keyboard.document.activeElement=minus;
+    let releaseFocus;
+    keyboard.control.wait=new Promise(resolve=>{releaseFocus=resolve;});
+    const keyboardWrite=minus.handlers.click();
+    keyboard.document.activeElement=keyboard.document.body; // Native DOM removes the focused button during render.
+    releaseFocus(); await keyboardWrite;
+    assert.equal(counter(keyboard).children[0].focused,true,'focus falls back to value at exhausted boundary');
+    const shifted=await page(`?character_id=${id}`,{...base,features:[plain,original,other]},null,false,true,{},visibility);
+    edit(shifted,1); shifted.elements['feature-note'].value='Návrh po odstranění jiné';
+    shifted.elements['feature-counter-max'].value='10';
+    await shifted.elements['character-features'].children[0].children.find(node => node.className === 'feature-item-actions').children[1].handlers.click();
+    assert.equal(shifted.elements['feature-note'].value,'Návrh po odstranění jiné');
+    await click(shifted,'minus'); await submit(shifted);
+    assert.equal(shifted.row.features[0].name,original.name);
+    assert.deepEqual(JSON.parse(JSON.stringify(shifted.row.features[0].counter)),{max:10,current:9});
+    assert.equal(shifted.row.features[1].name,other.name);
+    // Stable configuration input and compact controls are present in actual markup/styles.
+    const markup=readFileSync(resolve(__dirname,'../public/character.html'),'utf8');
+    assert.match(markup,/id="feature-counter-max" type="number" min="1" max="100" step="1"/);
+    assert.match(markup,/for="feature-counter-enabled"/);
+    const style=readFileSync(resolve(__dirname,'../public/styles.css'),'utf8');
+    assert.match(style,/\.feature-counter \{[^}]*flex-wrap: wrap/);
+    assert.match(style,/\.feature-counter button \{[^}]*min-width: 44px; min-height: 44px/);
+    assert.match(style,/#features :is\(button, input, textarea, output\):focus-visible/);
+  }
+  {
+    const vis=[{section_id:'features',is_visible:true}];
+    const initial={name:'Schopnost',note:'Běžná poznámka',counter:{max:5,current:5}};
+    const make=async(feature=initial)=>page(`?character_id=${id}`,{...base,features:[feature,{name:'Další',note:''}]},null,false,true,{},vis);
+    const actions=(v,i=0)=>v.elements['character-features'].children[i].children.find(n=>n.className==='feature-item-actions');
+    const edit=(v,i=0)=>actions(v,i).children[0].handlers.click();
+    const submit=v=>v.elements['features-form'].handlers.submit({preventDefault(){}});
+    const reminder=(v,i=0)=>v.elements['character-features'].children[i].children.find(n=>n.className==='feature-reminder');
+    const counter=v=>v.elements['character-features'].children[0].children.find(n=>n.className==='feature-counter');
+    const type=(v,text)=>{v.elements['feature-reminder'].value=text;v.elements['feature-reminder'].handlers.input();};
+    const v=await make(); assert.equal(reminder(v),undefined); assert.equal(v.writes.length,0);
+    edit(v); assert.equal(v.elements['feature-reminder'].value,'');
+    const unsafe='  <script>text</script>\n<img src=x onerror=alert(1)> 🌟  ';
+    type(v,unsafe); await submit(v);
+    assert.equal(v.row.features[0].reminder,unsafe);
+    assert.equal(v.row.features[0].note,initial.note);
+    assert.equal(reminder(v).children[0].textContent,'Moje připomínka');
+    assert.equal(reminder(v).children[1].textContent,unsafe);
+    assert.equal(reminder(v).children[1].children.length,0,'HTML is literal text');
+    edit(v); assert.equal(v.elements['feature-reminder'].value,unsafe);
+    type(v,'🌟'.repeat(301)); assert.equal(v.elements['feature-reminder-count'].textContent,'301/300');
+    const before=v.rpcCalls.length; await submit(v); assert.equal(v.rpcCalls.length,before);
+    assert.equal(v.elements['feature-error'].textContent,'Připomínka může mít nejvýše 300 znaků.');
+    type(v,'🌟'.repeat(300)); await submit(v); assert.equal([...v.row.features[0].reminder].length,300);
+    for(const text of ['', '\u00a0\u2003\u202f\ufeff\n']) {
+      edit(v); type(v,text); await submit(v);
+      assert.equal(Object.hasOwn(v.row.features[0],'reminder'),false); assert.equal(reminder(v),undefined);
+      assert.equal(v.row.features[0].counter.current,5);
+    }
+    edit(v); type(v,'\u00a0'.repeat(301)); const count=v.writes.length; await submit(v); assert.equal(v.writes.length,count);
+    v.elements['feature-cancel'].handlers.click(); assert.equal(v.elements['feature-reminder'].value,'');
+    const created=await page(`?character_id=${id}`,{...base,features:[]},null,false,true,{},vis);
+    created.elements['feature-name'].value='Nová'; type(created,'Pouze připomínka'); await submit(created);
+    assert.equal(created.row.features[0].reminder,'Pouze připomínka'); assert.equal(created.row.features[0].counter,undefined);
+    const loaded=await page(`?character_id=${id}`,created.row,null,false,true,{},vis); assert.equal(reminder(loaded).children[1].textContent,'Pouze připomínka');
+    edit(v); type(v,'Rozepsaná'); v.elements['feature-counter-max'].value='10';
+    await counter(v).children[1].handlers.click(); assert.equal(v.elements['feature-reminder'].value,'Rozepsaná');
+    await submit(v); assert.equal(v.row.features[0].counter.current,9); assert.equal(v.row.features[0].reminder,'Rozepsaná');
+    edit(v); type(v,'Nový návrh'); await counter(v).children[1].handlers.click(); await submit(v);
+    assert.equal(v.row.features[0].counter.current,8); assert.equal(v.row.features[0].reminder,'Nový návrh');
+    await counter(v).children[2].handlers.click(); await counter(v).children[3].handlers.click();
+    assert.equal(v.row.features[0].reminder,'Nový návrh');
+    edit(v); v.elements['feature-counter-enabled'].checked=false; v.elements['feature-counter-enabled'].handlers.change(); await submit(v);
+    assert.equal(v.row.features[0].reminder,'Nový návrh'); assert.equal(v.row.features[0].counter,undefined);
+    edit(v); type(v,'Návrh po posunu'); await actions(v,1).children[1].handlers.click(); await submit(v);
+    assert.equal(v.row.features[0].reminder,'Návrh po posunu');
+    const shifted=await page(`?character_id=${id}`,{...base,features:[{name:'Předchozí',note:''},initial]},null,false,true,{},vis);
+    edit(shifted,1); type(shifted,'Posunutý cíl'); await actions(shifted,0).children[1].handlers.click(); await submit(shifted);
+    assert.equal(shifted.row.features[0].reminder,'Posunutý cíl');
+    edit(v); type(v,'Ztracená odpověď'); v.control.commitThenError=true; await submit(v);
+    assert.equal(v.elements['feature-reminder'].value,'Ztracená odpověď'); v.control.commitThenError=false;
+    const requests=v.rpcCalls.length; await submit(v); assert.equal(v.rpcCalls.length,requests+1); assert.equal(v.rpcCalls.at(-1).name,'player_character');
+    assert.equal(v.elements['feature-reminder'].value,'Ztracená odpověď'); edit(v); await submit(v);
+    edit(v); type(v,'Chyba zachová návrh'); v.control.error={code:'network'}; await submit(v);
+    assert.equal(v.elements['feature-reminder'].value,'Chyba zachová návrh');
+    const pending=await make(); edit(pending); type(pending,'Čekající'); let release;
+    pending.control.wait=new Promise(resolve=>{release=resolve;}); const write=submit(pending);
+    assert.equal(pending.elements['feature-reminder'].disabled,true); const calls=pending.rpcCalls.length;
+    await submit(pending); assert.equal(pending.rpcCalls.length,calls); release(); await write;
+    pending.control.wait=null; pending.control.confirmedFeatures=[{...initial,reminder:'Potvrzeno serverem'}];
+    edit(pending); type(pending,'Odesláno'); await submit(pending); assert.equal(reminder(pending).children[1].textContent,'Potvrzeno serverem');
+    const leader=await page(`?mode=leader&character_id=${id}`,pending.row,null,true);
+    assert.equal(reminder(leader).children[1].textContent,'Potvrzeno serverem'); assert.equal(leader.elements['features-form'].hidden,true);
+    const hidden=await page(`?character_id=${id}`,pending.row,null,false,true,{},[{section_id:'features',is_visible:false}]);
+    assert.equal(hidden.elements.features.hidden,true); assert.equal(hidden.writes.length,0);
+    pending.control.confirmedFeatures=null;
+    await actions(pending).children[1].handlers.click(); assert.equal(pending.row.features.length,0);
+    const markup=readFileSync(resolve(__dirname,'../public/character.html'),'utf8');
+    assert.match(markup,/for="feature-reminder">Moje připomínka \(nepovinné\)/);
+    assert.doesNotMatch(markup.match(/<textarea id="feature-reminder"[^>]*>/)[0],/maxlength/);
+  }
   const filled = await page(`?character_id=${id.toUpperCase()}`, {
     ...base, name: '<img src=x onerror=alert(1)>', race_code: 'elf', subrace_code: 'high_elf', class_code: 'wizard', level: 1, ac: 15, ac_note: 'Kroužková zbroj', portrait_path: '/portraits/a.png',
   });
@@ -1253,6 +1610,12 @@ async function page(query, row = base, error = null, leader = false, authorized 
   for (const [level, threshold] of [[1,300],[2,900],[3,2700],[4,6500],[5,14000],[6,23000],[7,34000],[8,48000],[9,64000],[10,85000],[11,100000],[12,120000],[13,140000],[14,165000],[15,195000],[16,225000],[17,265000],[18,305000],[19,355000]]) {
     const thresholdPage = await page(`?character_id=${id}`, { ...base, level, xp: 0 });
     assert.equal(thresholdPage.elements['xp-next'].textContent, `Do další úrovně: ${threshold}`);
+    for (const [xp, expected] of [[threshold - 1, 'Do další úrovně: 1'], [threshold, 'Máš dost XP na další úroveň.'], [threshold + 1, 'Máš dost XP na další úroveň.']]) {
+      const boundaryPage = await page(`?character_id=${id}`, { ...base, level, xp });
+      assert.equal(boundaryPage.elements['xp-next'].textContent, expected, `XP boundary ${threshold} at level ${level}: ${xp}`);
+      assert.equal(boundaryPage.elements['character-level'].textContent, level, 'XP never changes level automatically');
+      assert.equal(boundaryPage.writes.length, 0, 'XP display never writes or levels up');
+    }
   }
   for (const level of [null, 20]) assert.equal((await page(`?character_id=${id}`, { ...base, level, xp: 500 })).elements['xp-next'].textContent, '');
   const pairs = { barbarian: ['str','con'], bard: ['dex','cha'], fighter: ['str','con'], sorcerer: ['con','cha'], warlock: ['wis','cha'], druid: ['int','wis'], ranger: ['str','dex'], cleric: ['wis','cha'], wizard: ['int','wis'], monk: ['str','dex'], paladin: ['wis','cha'], rogue: ['dex','int'] };

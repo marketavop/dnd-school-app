@@ -7,10 +7,21 @@ const vm = require('node:vm');
 const source = readFileSync(resolve(__dirname, '../public/character-rules.js'), 'utf8')
   .replaceAll('export const', 'const')
   .replaceAll('export function', 'function')
-  + '\nmodule.exports = { SKILLS, skillValues, skillState, abilityValues };';
+  + '\nmodule.exports = { SKILLS, skillValues, skillState, abilityValues, proficiencyBonus };';
 const context = { module: { exports: {} } };
 vm.runInNewContext(source, context);
-const { SKILLS, skillValues, skillState, abilityValues } = context.module.exports;
+const { SKILLS, skillValues, skillState, abilityValues, proficiencyBonus } = context.module.exports;
+
+const abilityModifiers = [-5,-4,-4,-3,-3,-2,-2,-1,-1,0,0,1,1,2,2,3,3,4,4,5];
+for (let score = 1; score <= 20; score++) {
+  assert.equal(abilityValues({ level: 1 }, 'str', score).modifier, abilityModifiers[score - 1], `ability score ${score}`);
+}
+assert.equal(abilityValues({ level: 1 }, 'str', null).modifier, null, 'blank ability stays blank');
+const proficiencyBonuses = [2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6];
+for (let level = 1; level <= 20; level++) {
+  assert.equal(proficiencyBonus(level), proficiencyBonuses[level - 1], `proficiency bonus level ${level}`);
+}
+for (const level of [null, 0, 21, 1.5]) assert.equal(proficiencyBonus(level), 0);
 
 const expectedAbilities = {
   acrobatics: 'dex', animal_handling: 'wis', arcana: 'int', athletics: 'str', deception: 'cha',

@@ -7,6 +7,7 @@ import { portraitImageUrl, uploadPortrait, removePortrait } from './portrait-api
 import { renderBasicMarkdown } from './markdown.js';
 import { CHARACTER_SECTIONS } from './character-sections.js';
 import { inventoryItemDetails, setupInventoryItemForm } from './inventory-items.js';
+import { validFeatures, copyFeatures, patchFeature, createCounter, changeCounterCurrent, restoreCounter, resizeCounter } from './character-features.js';
 
 const RACES = new Map([
   ['human', 'Člověk (Human)'], ['elf', 'Elf (Elf)'], ['halfling', 'Půlčík (Halfling)'], ['dwarf', 'Trpaslík (Dwarf)'],
@@ -63,10 +64,7 @@ function showValue(selector, value) {
 }
 
 function featureList(character) {
-  return Array.isArray(character.features)
-    ? character.features.filter(feature => feature && typeof feature.name === 'string' && typeof feature.note === 'string')
-      .map(feature => ({ name: feature.name, note: feature.note }))
-    : [];
+  return validFeatures(character.features) ? copyFeatures(character.features) : null;
 }
 
 function publishSectionVisibility(rows) {
@@ -208,13 +206,18 @@ function setupSkills(db, character) {
   render();
 }
 
-function renderFeatures(character, onEdit, onDelete) {
+function renderFeatures(character, onEdit, onDelete, disabled = false, onCounter = null) {
   const content = document.querySelector('#character-features');
+  const counterControls = new Map();
   content.replaceChildren();
   const features = featureList(character);
+  if (!features) {
+    content.textContent = 'Neplatná data schopností. Obnov stránku nebo se obrať na vedoucího kroužku.';
+    return counterControls;
+  }
   if (!features.length) {
     content.textContent = 'Zatím nemáš zapsané žádné schopnosti.';
-    return;
+    return counterControls;
   }
   for (const [index, feature] of features.entries()) {
     const item = document.createElement('article');
@@ -223,6 +226,16 @@ function renderFeatures(character, onEdit, onDelete) {
     const note = document.createElement('p');
     note.textContent = feature.note ?? '';
     item.append(name, note);
+    if (feature.reminder) {
+      const reminder = document.createElement('div');
+      reminder.className = 'feature-reminder';
+      const heading = document.createElement('strong');
+      heading.textContent = 'Moje připomínka';
+      const text = document.createElement('p');
+      text.textContent = feature.reminder;
+      reminder.append(heading, text);
+      item.append(reminder);
+    }
     if (onEdit) {
       const actions = document.createElement('div');
       actions.className = 'feature-item-actions';
@@ -231,12 +244,39 @@ function renderFeatures(character, onEdit, onDelete) {
       edit.addEventListener('click', () => onEdit(index));
       const remove = document.createElement('button');
       remove.type = 'button'; remove.textContent = 'Smazat';
+      edit.disabled = remove.disabled = disabled;
       remove.addEventListener('click', () => onDelete(index));
       actions.append(edit, remove);
       item.append(actions);
     }
+    if (feature.counter) {
+      const counter = document.createElement('div');
+      counter.className = 'feature-counter';
+      const value = document.createElement('output');
+      value.className = 'feature-counter-value';
+      value.textContent = `${feature.counter.current}/${feature.counter.max}`;
+      value.setAttribute('aria-label', `Zbývající body: ${feature.name}`);
+      value.setAttribute('aria-live', 'polite');
+      value.tabIndex = -1;
+      counter.append(value);
+      const controls = { value };
+      if (onCounter) {
+        for (const [action, text, label] of [['minus', '−', 'Odečíst jeden bod'], ['plus', '+', 'Přidat jeden bod'], ['restore', 'Obnovit', 'Obnovit zásobu']]) {
+          const button = document.createElement('button');
+          button.type = 'button'; button.textContent = text;
+          button.setAttribute('aria-label', `${label}: ${feature.name}`);
+          button.disabled = disabled || (action === 'minus' ? feature.counter.current === 0 : feature.counter.current === feature.counter.max);
+          button.addEventListener('click', () => onCounter(index, action, button));
+          controls[action] = button;
+          counter.append(button);
+        }
+      }
+      counterControls.set(index, controls);
+      item.append(counter);
+    }
     content.append(item);
   }
+  return counterControls;
 }
 
 function setupFeatures(db, character) {
@@ -244,74 +284,186 @@ function setupFeatures(db, character) {
   const title = document.querySelector('#features-form-title');
   const name = document.querySelector('#feature-name');
   const note = document.querySelector('#feature-note');
+  const reminder = document.querySelector('#feature-reminder');
+  const reminderCount = document.querySelector('#feature-reminder-count');
+  function updateReminderCount() {
+    const count = [...reminder.value].length;
+    reminderCount.textContent = `${count}/300`;
+    reminderCount.dataset.error = String(count > 300);
+  }
+  const counterEnabled = document.querySelector('#feature-counter-enabled');
+  const counterMax = document.querySelector('#feature-counter-max');
   const save = document.querySelector('#feature-save');
   const cancel = document.querySelector('#feature-cancel');
   const error = document.querySelector('#feature-error');
   const message = document.querySelector('#features-status');
-  let editingIndex = null, busy = false;
+  let editingIndex = null, busy = false, needsRefresh = false, reselectRequired = false;
+  // Only this controller owns confirmed features; other field responses never replace it.
+  let confirmed = featureList(character);
+  let counterBase = { enabled: false, max: null }, counterControls = new Map();
+  function loadCounterForm(feature) {
+    counterEnabled.checked = Boolean(feature?.counter);
+    counterMax.value = feature?.counter ? String(feature.counter.max) : '';
+    counterBase = { enabled: counterEnabled.checked, max: feature?.counter?.max ?? null };
+  }
+  function counterConfigurationChanged() {
+    return counterEnabled.checked !== counterBase.enabled
+      || (counterEnabled.checked && Number(counterMax.value) !== counterBase.max);
+  }
   function clearForm() {
     editingIndex = null; name.value = ''; note.value = ''; error.textContent = '';
+    reminder.value = ''; reminder.setAttribute('aria-invalid', 'false'); updateReminderCount();
+    reselectRequired = false;
+    loadCounterForm(null);
+    counterMax.setAttribute('aria-invalid', 'false');
     name.setAttribute('aria-invalid', 'false'); note.setAttribute('aria-invalid', 'false');
   }
   function validationError() {
     if (!/\S/u.test(name.value)) return 'Název schopnosti je povinný.';
     if ([...name.value].length > 100) return 'Název může mít nejvýše 100 znaků.';
     if ([...note.value].length > 2000) return 'Poznámka může mít nejvýše 2 000 znaků.';
+    if ([...reminder.value].length > 300) return 'Připomínka může mít nejvýše 300 znaků.';
+    if (counterEnabled.checked && !validCounterMaximum()) return 'Maximální počet bodů musí být celé číslo od 1 do 100.';
     return '';
   }
+  function validCounterMaximum() {
+    const max = Number(counterMax.value);
+    return counterMax.value.trim() !== '' && !counterMax.validity.badInput && Number.isInteger(max) && max >= 1 && max <= 100;
+  }
+  async function changeCounter(index, action, button) {
+    if (busy || readOnly || !confirmed) return;
+    if (needsRefresh) return refreshConfirmed();
+    if (reselectRequired) return;
+    const current = confirmed[index]?.counter;
+    if (!current || !['minus', 'plus', 'restore'].includes(action)) return;
+    if (action === 'minus' ? current.current === 0 : current.current === current.max) return;
+    const counter = action === 'restore' ? restoreCounter(current) : changeCounterCurrent(current, action === 'minus' ? -1 : 1);
+    const next = confirmed.map((feature, i) => i === index ? patchFeature(feature, { counter }) : feature);
+    const hadFocus = document.activeElement === button;
+    await store(next, () => {});
+    // Replacing the list removes the focused button. Restore keyboard focus without stealing it from another field.
+    if (hadFocus && document.activeElement === document.body) {
+      const controls = counterControls.get(index);
+      const target = controls?.[action]?.disabled ? controls.value : controls?.[action];
+      target?.focus();
+    }
+  }
   async function removeFeature(index) {
-    if (busy) return;
-    const features = featureList(character);
+    if (busy || readOnly || !confirmed) return;
+    if (needsRefresh) return refreshConfirmed();
+    if (reselectRequired) return;
+    const features = confirmed;
     await store(features.filter((_, itemIndex) => itemIndex !== index), () => {
       if (editingIndex === index) clearForm();
       else if (editingIndex !== null && editingIndex > index) editingIndex--;
     });
   }
   function render() {
-    const features = featureList(character);
-    renderFeatures(character, readOnly ? null : index => {
-      if (busy) return;
-      editingIndex = index; name.value = features[index].name; note.value = features[index].note;
+    const features = confirmed;
+    const renderedCounters = renderFeatures(character, readOnly ? null : index => {
+      if (busy || !features) return;
+      if (needsRefresh) return refreshConfirmed();
+      const keepConfiguration = reselectRequired && counterConfigurationChanged();
+      editingIndex = index;
+      if (!reselectRequired) { name.value = features[index].name; note.value = features[index].note; reminder.value = features[index].reminder ?? ''; }
+      updateReminderCount();
+      if (!keepConfiguration) loadCounterForm(features[index]);
+      else counterBase = { enabled: Boolean(features[index].counter), max: features[index].counter?.max ?? null };
+      reselectRequired = false;
       error.textContent = ''; render(); name.focus();
-    }, readOnly ? null : removeFeature);
+    }, readOnly ? null : removeFeature, busy, readOnly ? null : changeCounter);
+    counterControls = renderedCounters;
     form.hidden = readOnly;
     title.textContent = editingIndex === null ? 'Přidat schopnost' : 'Upravit schopnost';
     save.textContent = editingIndex === null ? 'Přidat schopnost' : 'Uložit změny';
-    cancel.hidden = editingIndex === null;
-    const atLimit = features.length >= 100 && editingIndex === null;
-    name.disabled = note.disabled = save.disabled = cancel.disabled = busy || atLimit;
+    cancel.hidden = editingIndex === null && !reselectRequired;
+    const atLimit = features?.length >= 100 && editingIndex === null && !reselectRequired;
+    name.disabled = note.disabled = save.disabled = busy || atLimit || !features || readOnly;
+    reminder.disabled = name.disabled;
+    counterEnabled.disabled = name.disabled;
+    counterMax.disabled = name.disabled || !counterEnabled.checked;
+    cancel.disabled = busy || readOnly;
+    if (!features) error.textContent = 'Neplatná data schopností. Zápis je zablokovaný; obrať se na vedoucího kroužku.';
     if (atLimit) message.textContent = 'Dosáhl/a jsi maximálního počtu 100 schopností.';
   }
+  async function refreshConfirmed() {
+    if (busy || readOnly) return;
+    busy = true; message.textContent = 'Načítám potvrzené schopnosti…'; render();
+    try {
+      const loaded = await loadCharacter(db, character.id, playerSessionToken);
+      const next = copyFeatures(loaded.features);
+      // Without stable IDs, conservatively reselect a draft's target after any changed list,
+      // including indistinguishable duplicate names/notes whose counters were reordered.
+      const changed = JSON.stringify(next) !== JSON.stringify(confirmed);
+      const hasDraft = editingIndex !== null || name.value !== '' || note.value !== '' || reminder.value !== '' || counterEnabled.checked;
+      confirmed = next; character.features = next;
+      needsRefresh = false;
+      if (changed && hasDraft) { editingIndex = null; reselectRequired = true; }
+      error.textContent = changed && hasDraft
+        ? 'Seznam se změnil. Rozepsaný text zůstává; vyber znovu Upravit u cílové schopnosti, nebo zruš návrh.'
+        : 'Potvrzený stav byl načten. Zkontroluj návrh a akci proveď znovu.';
+      message.textContent = 'Potvrzený stav načten';
+    } catch {
+      error.textContent = 'Potvrzené schopnosti se nepodařilo načíst. Rozepsané údaje zůstávají. Zkus to znovu.';
+    } finally { busy = false; render(); }
+  }
   async function store(nextFeatures, onSuccess) {
-    if (busy) return;
+    if (busy || readOnly || !confirmed || needsRefresh || reselectRequired) return;
     busy = true; error.textContent = ''; message.textContent = 'Ukládám…'; message.dataset.error = 'false'; render();
     try {
       const updated = await updateCharacterField(db, character.id, 'features', nextFeatures, playerSessionToken);
-      character.features = featureList(updated); onSuccess(); message.textContent = 'Uloženo';
+      confirmed = copyFeatures(updated.features);
+      character.features = confirmed; onSuccess(); message.textContent = 'Uloženo';
     } catch {
-      error.textContent = 'Nepodařilo se uložit. Zkus to prosím znovu.';
-      message.textContent = 'Nepodařilo se uložit'; message.dataset.error = 'true';
+      needsRefresh = true;
+      error.textContent = 'Nepodařilo se potvrdit uložení. Rozepsané údaje zůstávají. Před další změnou znovu zvol akci pro načtení potvrzeného stavu.';
+      message.textContent = 'Výsledek uložení není potvrzený'; message.dataset.error = 'true';
     } finally { busy = false; render(); }
   }
   async function submit() {
-    if (busy) return;
+    if (busy || readOnly || !confirmed) return;
+    if (needsRefresh) return refreshConfirmed();
+    if (reselectRequired) {
+      error.textContent = 'Vyber znovu Upravit u cílové schopnosti, nebo zruš rozepsaný návrh.';
+      return;
+    }
     const issue = validationError();
     if (issue) {
       error.textContent = issue;
       name.setAttribute('aria-invalid', String(!/\S/u.test(name.value) || [...name.value].length > 100));
       note.setAttribute('aria-invalid', String([...note.value].length > 2000));
+      reminder.setAttribute('aria-invalid', String([...reminder.value].length > 300));
+      counterMax.setAttribute('aria-invalid', String(counterEnabled.checked && !validCounterMaximum()));
       return;
     }
-    const features = featureList(character);
-    const entry = { name: name.value, note: note.value };
+    const features = confirmed;
+    const changes = { name: name.value, note: note.value, reminder: reminder.value };
+    let entry = patchFeature(editingIndex === null ? { name: name.value, note: note.value } : features[editingIndex], changes);
+    if (editingIndex === null || counterConfigurationChanged()) {
+      if (!counterEnabled.checked) delete entry.counter;
+      else {
+        const max = Number(counterMax.value);
+        entry = patchFeature(entry, { counter: entry.counter ? resizeCounter(entry.counter, max) : createCounter(max) });
+      }
+    }
     const next = editingIndex === null ? [...features, entry] : features.map((feature, index) => index === editingIndex ? entry : feature);
     await store(next, clearForm);
   }
   form.addEventListener('submit', event => { event.preventDefault(); return submit(); });
   cancel.addEventListener('click', () => { if (!busy) { clearForm(); render(); } });
-  for (const input of [name, note]) input.addEventListener('input', () => {
+  counterEnabled.addEventListener('change', () => {
+    if (busy || readOnly) return;
+    counterMax.disabled = !counterEnabled.checked || counterEnabled.disabled;
+    counterMax.setAttribute('aria-invalid', 'false');
+    error.textContent = '';
+  });
+  reminder.addEventListener('input', updateReminderCount);
+  for (const input of [name, note, reminder, counterMax]) input.addEventListener('input', () => {
+    updateReminderCount();
     if (error.textContent) { error.textContent = ''; input.setAttribute('aria-invalid', 'false'); }
   });
+  loadCounterForm(null);
+  reminder.value = ''; updateReminderCount();
   render();
 }
 

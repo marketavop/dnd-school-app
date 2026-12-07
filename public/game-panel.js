@@ -1,4 +1,5 @@
 import { loadCharacter, updateCharacterField } from './characters.js';
+import { validFeature, validFeatures, copyFeature, copyFeatures, patchFeature, changeCounterCurrent, restoreCounter } from './character-features.js';
 import { SKILLS, abilityValues, skillValues, validHpDelta, adjustedHp } from './character-rules.js';
 import { gameUser } from './navigation.js';
 import { renderSpellGroups } from './spell-groups.js';
@@ -75,21 +76,42 @@ function renderSkills(character) {
   }
 }
 function featureList(character) {
-  return Array.isArray(character.features)
-    ? character.features
-      .filter(feature => feature && typeof feature.name === 'string')
-      .map(feature => ({ name: feature.name, note: typeof feature.note === 'string' ? feature.note : '' }))
-    : [];
+  return validFeatures(character.features) ? copyFeatures(character.features) : null;
 }
-function renderFeatures(character) {
+function renderFeatures(character, onCounter = null, busy = false, onReminder = null, editor = null) {
   const list = $('game-features-list');
   list.replaceChildren();
+  const controls = new Map();
+  controls.reminderButtons = new Map();
+  controls.reminderActions = {};
   const features = featureList(character);
-  if (!features.length) {
-    list.textContent = 'Zatím nemáš zapsané žádné schopnosti.';
-    return;
+  if (!features) {
+    list.textContent = 'Neplatná data schopností. Obnov stránku nebo se obrať na vedoucího kroužku.';
+    return controls;
   }
-  for (const feature of features) {
+  if (onReminder && editor?.reselect) {
+    const notice = document.createElement('div');
+    notice.className = 'game-feature-reminder-reselect';
+    const text = document.createElement('p');
+    text.textContent = 'Rozepsaná připomínka je zachovaná. Vyber schopnost, nebo návrh zruš.';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'Zrušit rozepsanou připomínku';
+    cancel.disabled = busy;
+    cancel.addEventListener('click', () => onReminder(null, 'cancel-reselect', cancel));
+    controls.reselectCancel = cancel;
+    notice.append(text, cancel);
+    list.append(notice);
+  }
+  if (!features.length) {
+    if (editor?.reselect) {
+      const empty = document.createElement('p');
+      empty.textContent = 'Zatím nemáš zapsané žádné schopnosti.';
+      list.append(empty);
+    } else list.textContent = 'Zatím nemáš zapsané žádné schopnosti.';
+    return controls;
+  }
+  for (const [index, feature] of features.entries()) {
     const item = document.createElement('article');
     item.className = 'game-feature';
     const name = document.createElement('h3');
@@ -100,8 +122,280 @@ function renderFeatures(character) {
       note.textContent = feature.note;
       item.append(note);
     }
+    if (feature.reminder) {
+      const reminder = document.createElement('div');
+      reminder.className = 'game-feature-reminder';
+      const heading = document.createElement('strong');
+      heading.textContent = 'Moje připomínka';
+      const text = document.createElement('p');
+      text.textContent = feature.reminder;
+      reminder.append(heading, text);
+      item.append(reminder);
+    }
+    if (onReminder && (editor?.index !== index || editor.reselect)) {
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'game-feature-reminder-edit';
+      edit.textContent = editor?.reselect ? 'Vybrat pro připomínku' : feature.reminder ? 'Upravit připomínku' : 'Přidat připomínku';
+      edit.setAttribute('aria-label', `${edit.textContent}: ${feature.name}`);
+      edit.disabled = busy || (editor && !editor.reselect);
+      edit.addEventListener('click', () => onReminder(index, 'open', edit));
+      item.append(edit);
+      controls.reminderButtons.set(index, edit);
+    }
+    if (onReminder && editor?.index === index && !editor.reselect) {
+      const form = document.createElement('div');
+      form.className = 'game-feature-reminder-form';
+      const label = document.createElement('label');
+      label.htmlFor = 'game-feature-reminder-input';
+      label.textContent = 'Moje připomínka';
+      const input = document.createElement('textarea');
+      input.id = 'game-feature-reminder-input';
+      input.rows = 3;
+      input.value = editor.text;
+      input.placeholder = 'Co si chci při hraní připomenout?';
+      input.disabled = busy;
+      input.setAttribute('aria-describedby', 'game-feature-reminder-hint game-feature-reminder-count game-features-status');
+      const hint = document.createElement('p');
+      hint.id = 'game-feature-reminder-hint';
+      hint.className = 'game-feature-reminder-hint';
+      hint.textContent = 'Prázdný text připomínku odstraní.';
+      const count = document.createElement('p');
+      count.id = 'game-feature-reminder-count';
+      count.className = 'game-feature-reminder-count';
+      count.setAttribute('aria-live', 'polite');
+      function updateCount() {
+        const length = [...input.value].length;
+        count.textContent = `${length}/300`;
+        count.dataset.error = String(length > 300);
+        input.setAttribute('aria-invalid', String(length > 300));
+      }
+      input.addEventListener('input', () => {
+        onReminder(index, 'input', input);
+        updateCount();
+      });
+      controls.reminderActions.input = input;
+      updateCount();
+      const actions = document.createElement('div');
+      actions.className = 'game-feature-reminder-actions';
+      const save = document.createElement('button');
+      save.type = 'button';
+      save.textContent = 'Uložit připomínku';
+      save.disabled = busy;
+      save.addEventListener('click', () => onReminder(index, 'save', save));
+      controls.reminderActions.save = save;
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.textContent = 'Zrušit';
+      cancel.disabled = busy;
+      cancel.addEventListener('click', () => onReminder(index, 'cancel', cancel));
+      controls.reminderActions.cancel = cancel;
+      actions.append(save, cancel);
+      form.append(label, input, hint, count, actions);
+      item.append(form);
+    }
+    if (feature.counter) {
+      const counter = document.createElement('div');
+      counter.className = 'game-feature-counter';
+      const value = document.createElement('output');
+      value.className = 'game-feature-counter-value';
+      value.textContent = `${feature.counter.current}/${feature.counter.max}`;
+      value.setAttribute('aria-label', `${feature.name}: zbývá ${feature.counter.current} z ${feature.counter.max}`);
+      counter.append(value);
+      if (onCounter) {
+        const buttons = {};
+        for (const [action, label, blocked] of [
+          ['minus', 'Odečíst bod', feature.counter.current === 0],
+          ['plus', 'Přičíst bod', feature.counter.current === feature.counter.max],
+          ['restore', 'Obnovit', feature.counter.current === feature.counter.max],
+        ]) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = `game-feature-counter-${action}`;
+          button.textContent = action === 'minus' ? '−' : action === 'plus' ? '+' : label;
+          button.setAttribute('aria-label', `${label}: ${feature.name}`);
+          button.disabled = busy || blocked;
+          button.addEventListener('click', () => onCounter(index, action, button));
+          counter.append(button);
+          buttons[action] = button;
+        }
+        controls.set(index, buttons);
+      }
+      item.append(counter);
+    }
     list.append(item);
   }
+  return controls;
+}
+function renderReminders(features) {
+  const section = $('game-reminders');
+  const list = $('game-reminders-list');
+  list.replaceChildren();
+  if (!features || $('game-features').hidden) {
+    section.hidden = true;
+    return;
+  }
+  let count = 0;
+  for (const feature of features) {
+    if (!feature.reminder) continue;
+    count += 1;
+    const item = document.createElement('article');
+    item.className = 'game-reminder';
+    const name = document.createElement('h3');
+    name.textContent = feature.name;
+    const text = document.createElement('p');
+    text.textContent = feature.reminder;
+    item.append(name, text);
+    list.append(item);
+  }
+  $('game-reminders-count').textContent = String(count);
+  section.hidden = count === 0;
+}
+function setupFeatures(db, character) {
+  const section = $('game-features');
+  const status = $('game-features-status');
+  let confirmed = featureList(character);
+  let busy = false;
+  let needsRefresh = false;
+  let editor = null;
+  let controls = new Map();
+  function render() {
+    const player = gameUser?.role === 'player';
+    controls = renderFeatures({ features: confirmed }, player ? onCounter : null, busy, player ? onReminder : null, editor);
+    renderReminders(confirmed);
+  }
+  async function refreshConfirmed() {
+    busy = true;
+    status.dataset.error = 'false';
+    status.textContent = 'Ověřuji aktuální stav schopností…';
+    render();
+    try {
+      const loaded = await loadCharacter(db, character.id, gameUser.session_token);
+      if (!validFeatures(loaded.features)) throw new Error('Neplatná data schopností.');
+      const next = copyFeatures(loaded.features);
+      if (editor && JSON.stringify(next) !== JSON.stringify(confirmed)) {
+        editor.index = null;
+        editor.reselect = true;
+      }
+      confirmed = next;
+      character.features = confirmed;
+      needsRefresh = false;
+      status.textContent = editor?.reselect
+        ? 'Seznam schopností se změnil. Rozepsaná připomínka zůstala zachovaná; znovu vědomě vyber schopnost.'
+        : 'Aktuální stav byl načten. Pro změnu stiskni ovladač znovu.';
+    } catch {
+      status.dataset.error = 'true';
+      status.textContent = 'Aktuální stav schopností se nepodařilo ověřit. Zkus akci znovu.';
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+  async function persist(next, success, onSuccess = () => {}) {
+    busy = true;
+    status.dataset.error = 'false';
+    status.textContent = 'Ukládám schopnosti…';
+    render();
+    try {
+      const updated = await updateCharacterField(db, character.id, 'features', next, gameUser.session_token);
+      if (!validFeatures(updated.features)) throw new Error('Neplatná odpověď schopností.');
+      confirmed = copyFeatures(updated.features);
+      character.features = confirmed;
+      onSuccess();
+      status.textContent = success();
+    } catch {
+      needsRefresh = true;
+      status.dataset.error = 'true';
+      status.textContent = 'Výsledek zápisu není potvrzený. Další akce nejprve ověří aktuální stav; potom ji stiskni znovu.';
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+  async function onCounter(index, action, button) {
+    if (gameUser?.role !== 'player' || section.hidden || busy || !confirmed || !validFeatures(confirmed)
+        || !Number.isInteger(index) || index < 0 || index >= confirmed.length || button.disabled
+        || controls.get(index)?.[action] !== button) return;
+    if (needsRefresh) {
+      await refreshConfirmed();
+      return;
+    }
+    const target = confirmed[index];
+    if (!validFeature(target) || !target.counter) return;
+    const { current, max } = target.counter;
+    if ((action === 'minus' && current === 0) || ((action === 'plus' || action === 'restore') && current === max)) return;
+    if (!['minus', 'plus', 'restore'].includes(action)) return;
+    const next = copyFeatures(confirmed);
+    const counter = action === 'restore' ? restoreCounter(target.counter)
+      : changeCounterCurrent(target.counter, action === 'minus' ? -1 : 1);
+    next[index] = patchFeature(copyFeature(target), { counter });
+    await persist(next, () => {
+      const saved = confirmed[index];
+      return saved?.counter ? `${saved.name}: zbývá ${saved.counter.current} z ${saved.counter.max}. Uloženo.` : 'Zásoba byla uložena.';
+    });
+    if (!panel.hidden && !$('overview-panel').hidden && section.open && document.activeElement === document.body) {
+      controls.get(index)?.[action]?.focus();
+    }
+  }
+  async function onReminder(index, action, element) {
+    if (gameUser?.role !== 'player' || section.hidden || busy || !confirmed || !validFeatures(confirmed) || element.disabled) return;
+    if (action === 'cancel-reselect' && editor?.reselect) {
+      if (controls.reselectCancel !== element) return;
+      editor = null;
+      status.dataset.error = 'false';
+      status.textContent = '';
+      render();
+      return;
+    }
+    if (!Number.isInteger(index) || index < 0 || index >= confirmed.length) return;
+    if (action === 'open' ? controls.reminderButtons.get(index) !== element : controls.reminderActions[action] !== element) return;
+    if (action === 'input') {
+      if (editor?.index === index && !editor.reselect) editor.text = element.value;
+      return;
+    }
+    if (action === 'open') {
+      if (editor && !editor.reselect) return;
+      if (editor?.reselect) {
+        editor.index = index;
+        editor.reselect = false;
+      } else editor = { index, text: confirmed[index].reminder ?? '', reselect: false };
+      status.dataset.error = 'false';
+      status.textContent = '';
+      render();
+      if (!panel.hidden && !$('overview-panel').hidden && section.open) $('game-feature-reminder-input')?.focus();
+      return;
+    }
+    if (!editor || editor.reselect || editor.index !== index) return;
+    if (action === 'cancel') {
+      editor = null;
+      status.dataset.error = 'false';
+      status.textContent = '';
+      render();
+      if (!panel.hidden && !$('overview-panel').hidden && section.open) controls.reminderButtons.get(index)?.focus();
+      return;
+    }
+    if (action !== 'save') return;
+    if (needsRefresh) {
+      await refreshConfirmed();
+      return;
+    }
+    if ([...editor.text].length > 300) {
+      status.dataset.error = 'true';
+      status.textContent = 'Připomínka může mít nejvýše 300 znaků.';
+      return;
+    }
+    const next = copyFeatures(confirmed);
+    next[index] = patchFeature(next[index], { reminder: editor.text });
+    await persist(next, () => 'Připomínka byla uložena.', () => { editor = null; });
+    if (!editor && !panel.hidden && !$('overview-panel').hidden && section.open && document.activeElement === document.body) {
+      controls.reminderButtons.get(index)?.focus();
+    }
+  }
+  if (!confirmed) {
+    status.dataset.error = 'true';
+    status.textContent = 'Neplatná data schopností. Zápisy jsou zablokované.';
+  }
+  render();
 }
 function setupInventoryItems(db, characterId) {
   const list = $('game-inventory-items-list');
@@ -336,7 +630,7 @@ if (valid) {
     loadInventoryItems = setupInventoryItems(db, character.id);
     if (!panel.hidden && !$('inventory-panel').hidden) void loadInventoryItems();
     if (!$('game-skills').hidden) renderSkills(character);
-    if (!$('game-features').hidden) renderFeatures(character);
+    if (!$('game-features').hidden) setupFeatures(db, character);
     if (!$('spells-tab').hidden) setupSpells(db, character);
     $('game-character-name').textContent = character.name ?? 'Postava';
     $('compact-ac').textContent = character.ac ?? '—';

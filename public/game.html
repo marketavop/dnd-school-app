@@ -106,6 +106,10 @@
             <div class="overview-initiative"><dt>Iniciativa</dt><dd id="compact-initiative">—</dd></div>
           </dl>
           </div>
+          <details id="game-reminders" class="game-reminders" open hidden>
+            <summary>Nezapomeň! (<span id="game-reminders-count">0</span>)</summary>
+            <div id="game-reminders-list" class="game-reminders-list" aria-label="Připomínky schopností"></div>
+          </details>
           <table class="ability-table" aria-label="Vlastnosti postavy">
             <thead><tr><th scope="col">Vlastnost</th><th scope="col" title="Hodnota vlastnosti">Score</th><th scope="col">Mod.</th><th scope="col" title="Záchranný hod">Save</th></tr></thead>
             <tbody>
@@ -125,6 +129,7 @@
           <details id="game-features" class="game-features" hidden>
             <summary>Schopnosti <span class="term-english">(Features)</span></summary>
             <div id="game-features-list" class="game-features-list" aria-live="polite"></div>
+            <p id="game-features-status" class="game-features-status" role="status" aria-live="polite"></p>
           </details>
         </section>
         <section id="spells-panel" role="tabpanel" aria-labelledby="spells-tab" hidden>

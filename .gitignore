@@ -1,2 +1,8 @@
 /config.local.js
 supabase/.temp/
+# Local D&D 5e (2014) reference materials
+PHB_5e_sahy.pdf
+Uvodni_sada_pravidla_v1.10.pdf
+
+# Local implementation, audit and testing reports
+/artifacts/

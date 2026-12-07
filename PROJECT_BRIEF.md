@@ -1,10 +1,16 @@
 # PROJECT BRIEF --- Webová aplikace pro dětské D&D
 
-**Verze:** 1.1.26
+**Verze:** 1.1.27
 **Stav dokumentu:** aktualizovaný scope a přijatá rozhodnutí pro MVP\
 **Pravidlový základ:** D&D 5e (2014)\
 **Cílová skupina:** přibližně 10 uživatelů\
 **Deadline první hratelné verze:** přibližně 20 dní od zahájení vývoje
+
+### Změny ve verzi 1.1.27
+
+- schváleno rozšíření Schopností DEC-ABILITY-01 až DEC-ABILITY-10: univerzální počítadlo, oddělená připomínka, odvozený přehled Nezapomeň!, rozsah editace, hranice ovládání, zachování spotřeby při změně maxima, serializace zápisů, ochrana rozepsaných změn a limity,
+- schválen technický návrh `features-v1` nad `characters.features` jako plánovaná implementace s prioritou **Důležité**; současné CRUD, poznámka, persistence, read-only a viditelnost Schopností zůstávají implementované, nové rozšíření zatím není,
+- roadmapa rozšíření Schopností obsahuje ABILITY-01 až ABILITY-05 a související dokumentační a checkpoint tickety.
 
 ### Změny ve verzi 1.1.26
 
@@ -1027,7 +1033,88 @@ schopnost.
 
 Na `main` je implementovaná rozbalovací sekce pod Vlastnostmi s názvem a
 poznámkou. Schopnosti mají CRUD, persistence a read-only zobrazení pro
-Vedoucího. Nejde o automatické efekty ani usage counters.
+Vedoucího. Existuje také skupinové řízení viditelnosti features. Počítadla,
+připomínky a přehled **Nezapomeň!** jsou schválené rozšíření, zatím však
+neimplementované.
+
+### Schválené rozšíření Schopností (DEC-ABILITY-01 až DEC-ABILITY-10)
+
+Každá schopnost může mít nepovinné univerzální počítadlo zbývajících bodů
+nebo použití a nepovinnou krátkou připomínku oddělenou od běžné poznámky.
+Maximum nastavuje hráč ručně; aplikace jej neodvozuje z pravidel D&D.
+Připomínka je uložená pouze u schopnosti a zobrazuje se u ní i v odvozeném
+read-only přehledu **Nezapomeň!** ve Studijním panelu; nevzniká druhé úložiště.
+
+Studentský průkaz bude poskytovat plnou správu schopností, připomínek a
+počítadel včetně zapnutí/vypnutí, maxima, čerpání, korekce a obnovy. Studijní
+panel bude umožňovat úpravu připomínky, čerpání, korekci a obnovu počítadla a
+čtení přehledu Nezapomeň!; přidávání/mazání schopností, název, běžná poznámka,
+maximum a zapnutí/vypnutí počítadla zůstanou výhradně v průkazu. Vedoucí
+nadále pouze čte.
+
+Minus odečte jeden bod, plus přičte jeden bod a Obnovit nastaví aktuální
+hodnotu na maximum; ovládací prvky jsou na hranicích neaktivní. Stav se
+zobrazuje například jako `3/5`. Při změně maxima se zachová počet spotřebovaných
+bodů: `spent = oldMax - oldCurrent`, `newCurrent = max(0, newMax - spent)`.
+Nové počítadlo začíná plné, vypnutí odstraní počítadlo i jeho hodnoty a
+opětovné zapnutí vytvoří novou plnou zásobu.
+
+Nezapomeň! bude rozbalitelná sekce v záložce Přehled Studijního panelu pod
+základními údaji postavy. Ve výchozím stavu je rozbalená, lze ji ručně sbalit,
+v nadpisu zobrazuje počet připomínek, zachovává pořadí schopností a nezobrazuje
+prázdné položky ani se nezobrazí při nulovém počtu připomínek nebo skrytých
+Schopnostech. Nejde o novou záložku ani přepínač viditelnosti.
+
+Zápisy schopností jsou na stránce serializované a vychází z posledního
+potvrzeného stavu. Poslední úspěšný zápis celého seznamu vyhrává; vědomé
+riziko přepsání změny z jiného zařízení se neřeší konfliktním verzováním,
+slučováním ani realtime synchronizací. Při chybě zůstává rozepsaná připomínka
+nebo formulář zachovaný. Prázdný či whitespace-only text připomínku odstraní.
+
+Limity jsou: název neprázdný do 100 znaků, poznámka do 2 000, připomínka do
+300, maximum 1–100, aktuální hodnota 0–maximum a nejvýše 100 schopností na
+postavu. Existující schopnosti zůstanou zachované.
+
+Schválený technický směr zachovává `characters.features` jako JSONB s
+povinným `name` a `note`, nepovinným `reminder` a nepovinným `counter` s
+`max` a `current`. Absence klíče znamená nepoužívané rozšíření. Nevzniká
+nová tabulka ani sloupec, stabilní ID ani backfill; zachová se pořadí a
+identifikace podle indexu. Serverová validace se rozšíří navazující migrací
+a markerem `features-v1`; marker `states-v1` pro dovednosti zůstává zachován.
+Technický návrh počítá s autoritativním pětargumentovým
+`player_update_character` a kompatibilními wrappery, zachováním ostatních
+RPC/oprávnění, jedním potvrzeným seznamem a společnou blokací zápisů na
+stránce, malými společnými JS funkcemi a převzetím pouze relevantní části
+potvrzené odpovědi serveru. Jde o schválený návrh, nikoli implementovaný stav.
+
+#### Technická upřesnění DESIGN-N01 až DESIGN-N05
+
+- **DESIGN-N01:** Migrace `20261126120000_skill_expertise_states.sql` byla
+  ručně nasazena 30. 11. 2026. Před novým nasazením se provede read-only
+  kontrola databázového základu; již aplikovaná migrace se znovu nespouští
+  kvůli historickému komentáři `PREPARED ONLY`.
+- **DESIGN-N02:** Při síťové chybě s nejasným výsledkem zápisu se čerpání
+  automaticky neopakuje. Hráč je informován o nepotvrzeném výsledku, před
+  dalším čerpáním se načte aktuální potvrzený stav a rozepsaná připomínka
+  nebo formulář zůstane zachovaný.
+- **DESIGN-N03:** Používají se dostupné existující testy a manuální akceptace;
+  nevytváří se Docker, izolovaná databáze ani nové testovací prostředí.
+  Nedostupné browserové a SQL kontraktní testy se evidují jako `NOT RUN` s
+  důvodem. Manuální UI test nenahrazuje ověření databázové autorizace.
+- **DESIGN-N04:** Zachovává se kompatibilita názvů a poznámek bez normalizace
+  historických dat. Prázdná nebo whitespace-only připomínka se odstraní;
+  klient i server používají stejnou definici včetně běžných Unicode mezer.
+- **DESIGN-N05:** Odhad ABILITY-01 až ABILITY-05 je orientačně 4,75–7,75
+  vývojářského dne a není závazným harmonogramem.
+
+#### Ochrana starých klientů
+
+Zápis `features` vyžaduje marker `features-v1`. Chybějící nebo neznámý
+marker způsobí odmítnutí zápisu schopností bez změny uložených dat; staré RPC
+podpisy tuto ochranu nesmějí obcházet. Ostatní zapisovatelná pole zachovávají
+existující kontrakty a marker `states-v1` pro dovednosti zůstává beze změny.
+Klient při selhání nového kontraktu automaticky nepřechází na starý zápis
+schopností. Marker není detekce souběžných konfliktů.
 
 > **Aplikace připomíná, co postava umí. Nemusí vědět, jak to funguje.**
 
@@ -1904,6 +1991,10 @@ potvrzeno.
 Herní obrazovka podle §39 čeká na samostatnou fázi. Ostatní otevřené
 úkoly MVP a jejich priority se nemění.
 
+ABILITY-AUDIT-01 je dokončený a akceptovaný; ABILITY-DESIGN-01 je dokončený
+a akceptovaný s upřesněními DESIGN-N01 až DESIGN-N05. Implementace rozšíření
+Schopností je plánována v pořadí ABILITY-01 až ABILITY-05.
+
 Větev `feature/leader-gui` dokončila schválené GUI Vedoucího pro Hráče, Mapy
 a NPC včetně read-only náhledu průkazu bez vnitřního scrollbaru, bezpečného
 zobrazení username vlastníka a sjednocené hierarchie akcí. Jde o dokončení
@@ -2031,6 +2122,22 @@ Otevřené zůstávají:
 - GUIDE-02C až GUIDE-02F – zbývajících osm povolání a závěrečná kontrola.
 
 Jejich schválený rozsah a priorita se nemění.
+
+Rozšíření Schopností má prioritu **Důležité**. Otevřené navazující tickety:
+
+- ABILITY-01 – datový kontrakt, ochrana a zachování dat,
+- ABILITY-02 – počítadla ve Studentském průkazu,
+- ABILITY-03 – připomínky ve Studentském průkazu,
+- ABILITY-04 – čerpání ve Studijním panelu,
+- ABILITY-05 – připomínky během hry a Nezapomeň!,
+- DOC-AUDIT-01 – kompletní revize dokumentace,
+- DOC-UPDATE-03 – zapracování výsledků revize,
+- GIT-CHECKPOINT-03 – uzavření vývojové etapy.
+
+Původní pracovní názvy ABILITY-RESOURCE-01, ABILITY-REMINDER-01 a
+ABILITY-PANEL-01 jsou nahrazené tímto rozdělením. Automatické odpočty,
+automatické vyhodnocování, situační bonusy, katalog schopností a realtime
+synchronizace zůstávají mimo rozsah.
 
 Spell sloty podle §18 jsou implementované a ověřené. Katalog kouzel,
 filtrování a úplné herní karty zůstávají **Později**; úplná pravidlová

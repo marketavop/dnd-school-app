@@ -30,6 +30,7 @@ function api(token = 'player-token') {
   assert.equal(client.calls[0].args.p_session_token, 'player-token');
   assert.equal(client.calls[0].args.p_character_id, 'character-a');
   await client.update();
+  assert.deepEqual(Object.keys(client.calls[1].args).sort(), ['p_character_id', 'p_patch', 'p_session_token']);
   assert.equal(client.calls[1].name, 'player_update_character');
   assert.equal(client.calls[1].args.p_patch.name, 'New');
   await client.lower();
@@ -56,6 +57,22 @@ function api(token = 'player-token') {
   await client.update('spell_slot_state', slotState);
   assert.equal(JSON.stringify(client.calls.at(-1).args.p_patch), JSON.stringify({ spell_slot_state: slotState }));
   assert.equal(client.tableCalls.length, 0);
+  const extended = [{ name: 'Rys', note: '', reminder: 'Text', counter: { max: 5, current: 2 } }];
+  await client.update('features', extended);
+  assert.deepEqual(JSON.parse(JSON.stringify(client.calls.at(-1).args)), {
+    p_session_token: 'player-token', p_character_id: 'character-a', p_patch: { features: extended },
+    p_skill_format: null, p_features_format: 'features-v1',
+  });
+  const failureCalls = [];
+  const failureContext = vm.createContext({ console: { error() {} }, db: { rpc(name, args) {
+    failureCalls.push({ name, args }); return Promise.resolve({ error: { code: '22023' }, data: null });
+  } } });
+  vm.runInContext(source, failureContext);
+  await assert.rejects(vm.runInContext(`updateCharacterField(db, 'a', 'features', ${JSON.stringify(extended)}, 'token')`, failureContext));
+  assert.equal(failureCalls.length, 1, 'no fallback or automatic retry');
+  await assert.rejects(vm.runInContext("updateCharacterField(db, 'a', 'skill_proficiencies', {stealth:2}, 'token', 'states-v1')", failureContext));
+  assert.equal(failureCalls[1].args.p_skill_format, 'states-v1');
+  assert.equal(Object.hasOwn(failureCalls[1].args, 'p_features_format'), false);
   for (const token of [null, '']) {
     const noToken = api(token);
     await assert.rejects(noToken.load(), /Chybí session token/);
