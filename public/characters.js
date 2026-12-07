@@ -31,7 +31,8 @@ export async function updateCharacterField(db, characterId, field, value, sessio
     if (value === undefined) throw new Error('Hodnota pole nesmí být undefined.');
     if (skillFormat !== null && (field !== 'skill_proficiencies' || skillFormat !== 'states-v1')) throw new Error('Neplatný protokol dovedností.');
     return await playerRpc(db, sessionToken, 'player_update_character', { p_character_id: characterId, p_patch: { [field]: value },
-      ...(skillFormat === 'states-v1' ? { p_skill_format: skillFormat } : {}) });
+      ...(field === 'features' ? { p_skill_format: null, p_features_format: 'features-v1' }
+        : skillFormat === 'states-v1' ? { p_skill_format: skillFormat } : {}) });
   } catch (error) {
     console.error('Uložení pole postavy selhalo:', { characterId, field, error });
     throw error;

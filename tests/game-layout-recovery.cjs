@@ -10,6 +10,10 @@ const peerId = 'abcdefab-1234-4321-9876-abcdefabcdef';
 let saved = { x: 350, y: 350 };
 const writes = [];
 const overview = { ac: 16, level: 5, dex: 14 };
+let featureFixture = [
+  { name: 'Odolnost', note: 'Výhoda proti jedu.\nDlouhá poznámka.' },
+  { name: 'Léčivý dotek', note: 'Léčení dotykem.', reminder: 'Vlastní připomínka', counter: { max: 5, current: 3 } },
+];
 const inventory = [
   { id: randomUUID(), character_id: characterId, name: 'Meč', item_type: 'weapon', quantity: 1, price_gp: 0 },
   { id: randomUUID(), character_id: characterId, name: 'Lano', item_type: 'adventuring_gear', quantity: 2,
@@ -27,7 +31,8 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch({ headless: true, channel: process.env.BROWSER_CHANNEL || 'msedge' });
   try {
     const context = await browser.newContext({ hasTouch: true });
-    await context.exposeFunction('fixtureOverview', (id, emptyFeatures = false) => id === characterId ? { ...overview, str: 10, int: 12, wis: 8, cha: 16, skill_proficiencies: { stealth: true }, features: emptyFeatures ? [] : [{ name: 'Odolnost', note: 'Výhoda proti jedu.\nDlouhá poznámka.' }] } : { ac: null, level: null, dex: 8 });
+    await context.exposeFunction('fixtureOverview', (id, emptyFeatures = false) => id === characterId ? { ...overview, str: 10, int: 12, wis: 8, cha: 16, skill_proficiencies: { stealth: true }, features: emptyFeatures ? [] : featureFixture } : { ac: null, level: null, dex: 8 });
+    await context.exposeFunction('fixtureFeatureWrite', value => { featureFixture = value; });
     await context.exposeFunction('fixtureInventory', (rpc, args) => {
       if (rpc === 'player_inventory_items') return { data: inventory.filter(item => item.character_id === args.p_character_id) };
       assert.equal(rpc, 'player_add_inventory_item');
@@ -72,8 +77,11 @@ const server = http.createServer((req, res) => {
           if (['player_inventory_items', 'player_add_inventory_item'].includes(name)) return window.fixtureInventory(name, args);
           if (!['player_character', 'player_update_character'].includes(name)) throw new Error('Unexpected RPC');
           if (name === 'player_update_character') {
-            if (Object.keys(args.p_patch).join() !== 'current_hp') throw new Error('Only HP may be edited');
-            currentHp = args.p_patch.current_hp;
+            if (Object.keys(args.p_patch).join() === 'current_hp') currentHp = args.p_patch.current_hp;
+            else if (Object.keys(args.p_patch).join() === 'features') {
+              if (args.p_features_format !== 'features-v1' || args.p_skill_format !== null) throw new Error('Missing feature format');
+              await window.fixtureFeatureWrite(args.p_patch.features);
+            } else throw new Error('Unexpected character patch');
           }
           return {data:[{id:args.p_character_id, name:args.p_character_id === '${peerId}' ? 'Test Postava 2' : 'Test Postava', current_hp:currentHp, max_hp:10, str:14, dex:12, con:10, int:16, wis:10, cha:8, ...await window.fixtureOverview(args.p_character_id, location.search.includes('empty-features'))}]};
         },
@@ -176,10 +184,33 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#game-features').getAttribute('open'), null);
     assert.equal(await page.locator('#game-features-list .game-feature').first().isVisible(), false);
     await page.locator('#game-features summary').click();
-    assert.equal(await page.locator('#game-features-list .game-feature').count(), 1);
-    assert.equal(await page.locator('.game-feature h3').textContent(), 'Odolnost');
-    assert.equal(await page.locator('.game-feature p').textContent(), 'Výhoda proti jedu.\nDlouhá poznámka.');
-    assert.equal(await page.locator('#game-features input, #game-features textarea, #game-features button').count(), 0);
+    assert.equal(await page.locator('#game-features-list .game-feature').count(), 2);
+    assert.equal(await page.locator('.game-feature').first().locator('h3').textContent(), 'Odolnost');
+    assert.equal(await page.locator('.game-feature').first().locator('p').textContent(), 'Výhoda proti jedu.\nDlouhá poznámka.');
+    assert.equal(await page.locator('.game-feature').first().locator('.game-feature-counter button').count(), 0);
+    assert.equal(await page.locator('.game-feature').first().getByRole('button', {name:/Přidat připomínku/}).count(), 1);
+    assert.equal(await page.locator('.game-feature').nth(1).locator('.game-feature-counter-value').textContent(), '3/5');
+    assert.deepEqual(await page.locator('.game-feature').nth(1).locator('.game-feature-counter button').allTextContents(), ['−', '+', 'Obnovit']);
+    assert.equal(await page.locator('.game-feature').nth(1).locator('.game-feature-reminder p').textContent(), 'Vlastní připomínka');
+    assert.equal(await page.locator('#game-reminders').isVisible(), true);
+    assert.equal(await page.locator('#game-reminders').getAttribute('open'), '');
+    assert.equal(await page.locator('#game-reminders summary').textContent(), 'Nezapomeň! (1)');
+    assert.equal(await page.locator('#game-reminders-list .game-reminder').count(), 1);
+    assert.deepEqual(await page.locator('#game-reminders-list .game-reminder').locator('h3, p').allTextContents(), ['Léčivý dotek', 'Vlastní připomínka']);
+    assert.equal(await page.locator('#game-reminders button, #game-reminders input, #game-reminders textarea').count(), 0);
+    assert.equal(await page.locator('#game-features input, #game-features textarea').count(), 0);
+    assert.equal(await page.locator('#game-features').getByRole('button', {name:/Upravit schopnost|Smazat schopnost|Přidat schopnost|Maximum/}).count(), 0);
+    await page.locator('.game-feature').nth(1).getByRole('button', {name:/Upravit připomínku/}).click();
+    await page.locator('#game-feature-reminder-input').fill('Nový text\n🌟');
+    assert.equal(await page.locator('#game-reminders-list .game-reminder p').textContent(), 'Vlastní připomínka');
+    await page.getByRole('button', {name:'Uložit připomínku', exact:true}).click();
+    await page.waitForFunction(() => document.querySelector('#game-reminders-list .game-reminder p')?.textContent === 'Nový text\n🌟');
+    assert.equal(featureFixture[1].reminder, 'Nový text\n🌟');
+    await page.locator('.game-feature').nth(1).getByRole('button', {name:/Odečíst bod/}).click();
+    await page.waitForFunction(() => document.querySelector('.game-feature-counter-value').textContent === '2/5');
+    assert.equal(featureFixture[1].reminder, 'Nový text\n🌟');
+    await page.locator('.game-feature').nth(1).getByRole('button', {name:/Obnovit/}).click();
+    await page.waitForFunction(() => document.querySelector('.game-feature-counter-value').textContent === '5/5');
     await page.locator('#dice-toggle').click();
     await page.locator('#game-character-name').click();
     assert.equal(await page.getByRole('tab', {name:'Přehled'}).getAttribute('aria-selected'), 'true');
@@ -215,7 +246,7 @@ const server = http.createServer((req, res) => {
               prominentHp: ['#compact-ac', '#compact-level', '#compact-initiative'].every(selector => fontSize('#compact-current-hp') > fontSize(selector)),
               expectedWidth: Math.abs(p.width - Math.min(380, innerWidth-24))<1,
               noOverflow: panel.scrollWidth===panel.clientWidth && document.documentElement.scrollWidth<=innerWidth,
-              touchControls: [...document.querySelectorAll('.hp-adjust button, .hp-adjust input')].every(element => {
+              touchControls: [...document.querySelectorAll('.hp-adjust button, .hp-adjust input, .game-feature-counter button, .game-feature-reminder-edit')].every(element => {
                 const r = element.getBoundingClientRect();
                 return r.width>=44 && r.height>=44 && r.left>=p.left && r.right<=p.right;
               }),
@@ -367,12 +398,14 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#game-skills').isVisible(), false);
     assert.equal(await page.locator('#game-skills-list .game-skill-row').count(), 0);
     assert.equal(await page.locator('#game-features').isVisible(), false);
+    assert.equal(await page.locator('#game-reminders').isVisible(), false);
     assert.equal(await page.locator('#game-features-list .game-feature').count(), 0);
     await page.goto(url + '&empty-features');
     await page.waitForFunction(() => document.querySelector('#game-character-name').textContent === 'Test Postava');
     await page.locator('#game-character-name').click();
     await page.locator('#game-features summary').click();
     assert.equal(await page.locator('#game-features-list').textContent(), 'Zatím nemáš zapsané žádné schopnosti.');
+    assert.equal(await page.locator('#game-reminders').isVisible(), false);
     assert.deepEqual(errors, []);
     if (process.env.GAME_SCREENSHOT) await page.screenshot({path:process.env.GAME_SCREENSHOT});
     console.log('PASS: recovery DOM, responsive map/panel layout, real token drag/snap and reload with isolated backend');
