@@ -1,47 +1,57 @@
 # PROJECT BRIEF --- Webová aplikace pro dětské D&D
 
-**Verze:** 1.1.28
+**Verze:** 1.1.29
 **Stav dokumentu:** aktualizovaný scope a přijatá rozhodnutí pro MVP\
 **Pravidlový základ:** D&D 5e (2014)\
 **Cílová skupina:** přibližně 10 uživatelů\
 **Deadline první hratelné verze:** přibližně 20 dní od zahájení vývoje
+
+### Změny ve verzi 1.1.29
+
+- sjednocen aktuální stav produktu, dokončených ticketů, implementace a backlogu podle akceptovaného DOC-AUDIT-01; doplněny pravidlové zdroje a způsob spolupráce,
+- upřesněny Inventář, Studijní příručka, kouzelné pozice, pravítko, rozsah MVP a historická roadmapa; úplné ověření kouzelnických tabulek a korekcí zůstává backlogem.
 
 ### Změny ve verzi 1.1.28
 
 - ABILITY-01 až ABILITY-05 jsou nasazené v produkci a akceptované; integrovaná manuální UAT skončila 52/52 PASS,
 - ABILITY-UX-01 je dokončené a uživatelsky akceptované: ve Studijním panelu se schopnosti s počítadlem zobrazují první, se zachováním vzájemného pořadí obou skupin a původních indexů pro zápisy; pořadí uložených dat, Studentského průkazu a Nezapomeň! se nemění.
 
-### Změny ve verzi 1.1.27
+### Změny ve verzi 1.1.27 (historické)
 
 - schváleno rozšíření Schopností DEC-ABILITY-01 až DEC-ABILITY-10: univerzální počítadlo, oddělená připomínka, odvozený přehled Nezapomeň!, rozsah editace, hranice ovládání, zachování spotřeby při změně maxima, serializace zápisů, ochrana rozepsaných změn a limity,
-- schválen technický návrh `features-v1` nad `characters.features` jako plánovaná implementace s prioritou **Důležité**; současné CRUD, poznámka, persistence, read-only a viditelnost Schopností zůstávají implementované, nové rozšíření zatím není,
-- roadmapa rozšíření Schopností obsahuje ABILITY-01 až ABILITY-05 a související dokumentační a checkpoint tickety.
+- (historický záznam) rozšíření `features-v1` nad `characters.features` bylo plánované; jeho dokončení a nasazení jsou popsány ve v1.1.29 a §35,
+- roadmapa rozšíření Schopností obsahuje ABILITY-01 až ABILITY-05 a související dokumentační a checkpoint tickety (historický záznam; dokončení viz v1.1.29 a §35).
 
-### Změny ve verzi 1.1.26
+### Změny ve verzi 1.1.26 (historické)
 
 - dokončeny EXPERTISE-01/02/03, EXPERTISE-ACTIVATION-01, SKILL-COUNT-01, GUIDE-SKILL-01 včetně oprav GUIDE-SKILL-01-FIX-01/02 a GUIDE-SKILL-02 včetně GUIDE-SKILL-02-FIX-01,
 - dovednosti používají třístavový model, počítadlo zdatností a kontextovou výukovou nápovědu; akceptace EXPERTISE proběhla 18/18 PASS, SKILL-COUNT-01 byl manuálně ověřen, retesty FIX-02 6/6 a FIX-01 9/9 PASS,
-- aktualizována persistence `skill_proficiencies`, obsah Studijní příručky a stav roadmapy; RULES-TEST-01, GUIDE-CONTENT-AUDIT a GUIDE-02C–F zůstávají otevřené.
+- aktualizována persistence `skill_proficiencies`, obsah Studijní příručky a tehdejší stav roadmapy; otevřený backlog z této historické verze byl následně uzavřen nebo aktualizován (viz §35).
 
-### Změny ve verzi 1.1.25
+### Změny ve verzi 1.1.25 (historické)
 
 - GUIDE-01, GUIDE-02A a GUIDE-02B jsou dokončené a akceptované: Studijní příručka má kategorie Úrovně, obecný obsah první úrovně a rozbalitelné schopnosti první úrovně u Barbara, Bojovníka, Mnicha a Tuláka; proběhly rozšířené strukturální a obsahové regresní testy a obsahové opravy těchto povolání,
 - AUDIT-01 a ANALYSIS-01 nepotvrdily chyby v kontrolovaných základních herních výpočtech, audit pravidlového obsahu však nebyl úplný; Expertise tehdy současná implementace nepodporovala a Studentský průkaz i Studijní panel používaly společnou výpočetní logiku dovedností,
 - schválené rozšíření dovedností bylo tehdy plánované s prioritou **Důležité**; backlog EXPERTISE/SKILL-COUNT/GUIDE-SKILL/RULES-TEST byl následně aktualizován verzí 1.1.26.
 
-### Změny ve verzi 1.1.24
+### Změny ve verzi 1.1.24 (historické)
 
 - Studijní panel hráče se otevírá jako pravý překryv nad mapou; mapa nemění rozměry ani kameru a po zavření je znovu plně viditelná,
-- strukturovaný Inventář je implementovaný a živě akceptovaný ve větvi `feature/structured-inventory`, zatím však není mergnutý do `main`; hráč jej spravuje v obou pohledech a Vedoucí jej čte read-only.
+- strukturovaný Inventář byl tehdy implementovaný a živě akceptovaný ve větvi `feature/structured-inventory`; pozdější merge do `main` a produkční stav jsou uvedeny v1.1.29 a §19.
 
-### Změny ve verzi 1.1.23
+### Změny ve verzi 1.1.23 (historické)
 
 - po první ostré hře se strukturovaný Inventář přesouvá z **Budoucnosti – vzdálené** do priority **Důležité**; jde o schválené, zatím neimplementované rozšíření mimo původní MVP,
 - každý předmět bude samostatný záznam s názvem, typem z devíti kategorií, množstvím, případnou cenou v GP, označením Neprodejné a nepovinnou poznámkou,
 - hráč bude předměty spravovat v Studentském průkazu i Studijním panelu nad stejnými daty, Vedoucí zůstává read-only a operace musí být serverově autorizované,
 - textové pole `inventory` je pouze testovací historický základ; jeho řízené odstranění nevyžaduje migraci a Markdown se na strukturované položky nevztahuje.
 
-### Změny ve verzi 1.1.22
+Poznámka: záznamy verzí 1.1.23–1.1.28 výše popisují stav a rozhodnutí tehdejší
+verze. Pozdější změny jsou shrnuté v novějších položkách changelogu a v
+aktuálních §§7–40; historická tvrzení jako „zatím neimplementované“ se
+nepoužívají jako současný stav.
+
+### Změny ve verzi 1.1.22 (historické)
 
 - Spell sloty jsou implementované: SLOT-01 výpočet podle D&D 5e (2014), SLOT-02 persistence v `characters.spell_slot_state` přes existující autorizovaná RPC, SLOT-03 Studentský průkaz a SLOT-04 Studijní panel,
 - manuální čerpání a obnova slotů v obou pohledech sdílejí stav; funkčnost byla ručně ověřena,
@@ -50,14 +60,14 @@
 - UI používá angličtinu s českým překladem v závorkách; SLOT-05 má kontextovou nápovědu, ale úplná pravidlová nápověda ve Studijní příručce a její propojení ještě vyžadují akceptaci,
 - katalog kouzel, filtrování a úplné herní karty zůstávají **Později**; SQL integrační kontrakt přes `psql` nebyl doložen, ručně ověřeno bylo nasazení migrace a praktické fungování uloženého stavu.
 
-### Změny ve verzi 1.1.21
+### Změny ve verzi 1.1.21 (historické)
 
 - Spell sloty se přesouvají z priority **Později** do **Důležité**; mají přednost před katalogem kouzel, nejsou podmínkou MVP,
 - maximum slotů se má automaticky odvozovat z povolání a úrovně podle D&D 5e (2014) s ruční korekcí; při změně povolání nebo úrovně se korekce ruší,
 - dítě sloty ručně čerpá a obnovuje včetně tlačítka „Obnovit všechny pozice“; při level-upu se zachová počet spotřebovaných pozic,
 - Studentský průkaz a Studijní panel mají používat společný stav v Supabase; bez automatického sesílání a systému odpočinků. Jde o schválený návrh, nikoli potvrzenou implementaci.
 
-### Změny ve verzi 1.1.20
+### Změny ve verzi 1.1.20 (historické)
 
 - schváleno rozšíření ruční evidence kouzel o společný katalog D&D 5e (2014), doporučení podle povolání a úrovně a úplné herní karty s prioritou **Později**,
 - dítě si kouzla vybírá podle pokynů PJ a může zobrazit i kouzla mimo doporučení; pravidlové údaje budou pouze ke čtení a vlastní poznámka editovatelná,
@@ -79,10 +89,10 @@
 
 - Pravítko se přesouvá z priority **Později** do MVP. Zůstává omezené na lokální měření po polích; dotykové ovládání přes pointer události je součástí požadavku pro mobily a tablety.
 
-- první obsahová sada Studijní příručky je implementovaná a ověřená: 8 ras, 12 povolání a 13 zázemí, celkem 33 témat D&D 5e (2014),
+- první obsahová sada Studijní příručky obsahuje 33 hlavních témat: 8 ras, 12 povolání a 13 zázemí; rozšířená Mechanika a Úrovně jsou samostatné,
 - příručka používá kompaktní přehled kategorií, krátké dětské kartičky a rozbalitelné podrobnosti,
 - UI a výpočty 18 Dovedností byly mergnuty do `main`; dřívější pracovní větev již není aktuálním stavem implementace,
-- další vysvětlení mechanik navázaná na přepínače Vedoucího zůstávají schváleným, zatím neimplementovaným směrem.
+- další vysvětlení nad dokončený obsah se řídí §14 a backlogem §35.
 
 - merge `591f35d` na `main` dokončil Schopnosti (Features) jako rozbalovací sekci pod Vlastnostmi: název + poznámka, CRUD, persistence a read-only přístup Vedoucího,
 - společná řízená viditelnost je dostupná v GUI Vedoucího, Studentském průkazu a Studijním panelu; ukládá se v Supabase a změny se načítají po obnovení, realtime viditelnosti zůstává **Později**,
@@ -102,7 +112,7 @@
 - potvrzen výběr rasy existujícím dropdownem ve Studentském průkazu; svět Vypravěče nabízí osm ras bez drakorozeného, bez změny pravidel D&D 5e (2014) a bez automatických rasových bonusů,
 - koncept Doplňujícího infa upřesněn jako **Studijní příručka**, dostupná pouze z `character.html` existující informační ikonou,
 - schváleno responzivní modální zobrazení s přehledem témat a detailem tématu; na mobilu přes celou obrazovku,
-- prvním MVP obsahem jsou informace o osmi rasách ve struktuře **Kdo je to? / V čem vyniká? / Rasové vlastnosti / Příklad**; texty jsou vedeny odděleně od briefu,
+- prvním MVP obsahem byly informace o osmi rasách ve struktuře **Kdo je to? / V čem vyniká? / Rasové vlastnosti / Příklad**; texty jsou vedeny odděleně od briefu,
 - ruční zpřístupňování mechanických částí podle verze 1.1.12 zůstává v prioritě **Důležité**; nejde o odemykání obsahu příručky.
 
 ### Změny ve verzi 1.1.12
@@ -131,7 +141,7 @@
 - schválený hlavní vizuální směr je **královská fantasy akademie**; akademický atlas zůstává doplňkovou inspirací,
 - dokončena stylizace loginu a homepage hráče i Vedoucího; tyto obrazovky prošly vizuální a funkční akceptací,
 - zachována navigace, dvě klikací karty hráče a čtyři klikací karty Vedoucího,
-- další plánovanou prací je vizuální sjednocení Studentského průkazu a herní obrazovky bez změny funkčního scope.
+- vizuální sjednocení Studentského průkazu i okolního UI herní obrazovky pokračovalo v pozdějších etapách; aktuální stav a hranice akceptace jsou popsány v §39.
 
 ### Změny ve verzi 1.1.9
 
@@ -152,7 +162,7 @@
 - Scéna a Kostky používají vzájemně výlučné pravé panely; Scéna obsahuje hráče a NPC na aktivní mapě,
 - nová umístění NPC vznikají v databázi přímo jako skrytá a skrytá NPC se neposílají hráčům,
 - kompletní vizuální redesign zůstává vyhrazen závěrečné fázi MVP,
-- serverová autorizace Studentského průkazu a SQL bezpečnostní regresní testy zůstávají otevřené.
+- serverová autorizace Studentského průkazu byla tehdy otevřená; později byla implementována autorizovanými RPC. Aktuální stav testů konkrétních SQL bezpečnostních regresí není tímto historickým záznamem potvrzen.
 
 ### Změny ve verzi 1.1.7
 
@@ -461,8 +471,9 @@ povinné MVP. Změna nastavení se hráčům projeví po obnovení stránky.
 **Řízená viditelnost:**
 
 - Vlastnosti a záchranné hody,
-- další implementované mechanické části, například Schopnosti nebo
-  po pozdější implementaci Kouzla.
+- Dovednosti,
+- Schopnosti,
+- Kouzla.
 
 Při zavedení systému zůstanou stávající **Vlastnosti a záchranné hody
 viditelné**. Každá nově implementovaná volitelná část bude výchozím
@@ -543,9 +554,12 @@ Aktuální MVP obsahuje záložky:
 -   `Kouzla`,
 -   `Inventář`.
 
-`Přehled` obsahuje aktuálně zejména HP a Vlastnosti se šesti vlastnostmi,
-jejich hodnotou, modifikátorem a záchranným hodem. Vlastnosti jsou součástí
-Přehledu, nikoli samostatnou záložkou.
+`Přehled` obsahuje HP, Vlastnosti se šesti vlastnostmi, jejich hodnotou,
+modifikátorem a záchranným hodem, řízeně viditelné Schopnosti a odvozenou
+sekci **Nezapomeň!**. Schopnosti s počítadlem se při vykreslení řadí před
+ostatní; pořadí dat a původní indexy pro zápisy zůstávají zachované. Nezapomeň!
+zachovává původní pořadí schopností. Vlastnosti, Schopnosti a Nezapomeň! jsou
+součástí Přehledu, nikoli samostatné záložky.
 
 Každá další informace ve Studijním panelu musí odpovědět na otázku:
 **potřebuje ji dítě běžně během session?**
@@ -696,10 +710,14 @@ Princip:
 > **Dítě vybere → aplikace stručně poradí → dítě samo zapíše mechanické
 > změny.**
 
-Aplikace automaticky neaplikuje mechanické důsledky rasy, povolání nebo
-zázemí. Výběr rasy automaticky neupravuje vlastnosti ani jiné údaje
-postavy. Dítě vybere rasu a podle instrukcí Vypravěče samo zapíše
-mechanické změny.
+Aplikace automaticky neaplikuje většinu mechanických důsledků volby rasy,
+povolání nebo zázemí. Výjimky jsou výslovně popsané: odvozuje proficiency
+záchranných hodů z povolání, proficiency bonus a bonusy vlastností a
+dovedností podle §11. V §17 je schválen budoucí návrh automatického výpočtu
+kouzelnické matematiky, nikoli současná funkce. Maximum kouzelných pozic
+odvozuje z povolání a úrovně podle §18. Výběr rasy automaticky neupravuje
+vlastnosti ani jiné údaje postavy. Změnu úrovně a další herní důsledky dítě
+provádí podle pokynů Vypravěče.
 
 Podrasa je samostatné volitelné pole Studentského průkazu pro čtyři rasy:
 trpaslík, elf, půlčík a gnóm. Dítě si ji vybírá samo.
@@ -736,8 +754,7 @@ Aplikace automaticky vypočítá:
 -   bonusy záchranných hodů.
 
 Databázový základ Dovedností je mergnutý: `skill_proficiencies` má validaci
-a autorizované RPC. UI, výpočty a editace Dovedností jsou implementované a
-UI, výpočty a editace 18 Dovedností jsou nyní mergnuté v `main`, včetně
+a autorizované RPC. UI, výpočty a editace všech 18 Dovedností jsou mergnuté v `main`, včetně
 jejich persistence a navázaného oprávnění. Dřívější pracovní větev
 `feature/character-skills` je historická a není popisem aktuálního stavu.
 Existující výpočty se neodstraňují.
@@ -942,22 +959,30 @@ Studijní příručka:
 -   doplňuje vysvětlení PJ a pomáhá dítěti pravidlo později znovu
     pochopit a zapamatovat si ho.
 
-Příklad témat: modifikátor vlastnosti, zdatnost, záchranný hod nebo jiné
-mechaniky, které už byly ve hře skutečně vysvětlené. Tato další témata
-jsou **Později**, podle skutečného průběhu session.
+Vysvětlení vlastností a modifikátorů, zdatnosti a záchranných hodů jsou
+implementovaná v kapitole Mechaniky. Jejich přítomnost v příručce je odlišná
+od rozsahu testování pravidlové správnosti: akceptované obsahové tickety a
+kontrolovaný audit jsou vypsány výše; nejde o úplný audit všech pravidel.
+Další témata a pravidla vyšších úrovní se doplňují podle skutečného průběhu
+session (**Později**).
 
-První obsahová sada Studijní příručky je **implementovaná a ověřená**.
-Zachovává **33 hlavních témat D&D 5e (2014)**: **8 ras, 12 povolání a 13
-zázemí**. Používá kompaktní přehled kategorií,
+První sada obsahuje **33 hlavních témat**: 8 ras, 12 povolání a 13 zázemí.
+Rozšířený obsah částí **Mechaniky** a **Úrovně** je samostatný a není zahrnut
+do tohoto počtu. Všech 12 povolání má podrobný obsah schopností 1. úrovně.
+GUIDE-01, GUIDE-02A–F a GUIDE-CONTENT-FIX-01 jsou dokončené a akceptované;
+manuální akceptace C–F: 18/18, 30/30, 30/30 a 35/35 PASS, obsahový fix
+10/10 PASS. GUIDE-CONTENT-AUDIT je dokončený v kontrolovaném rozsahu, nejde
+o úplný audit všech pravidel D&D. Obsah zahrnuje opravený popis zapalovače
+skalního gnóma a rozlišení pravidlového Zázemí od Příběhového pozadí.
+Používá kompaktní přehled kategorií,
 krátké dětské kartičky a rozbalitelné podrobnosti.
 Nápověda k mechanikám se zpřístupňuje stejnými přepínači jako příslušné
 části průkazu. Nová pravidla dalších úrovní se doplňují ručně podle
 průběhu hry, bez automatického odemykání.
 
-Dokončený obsah první úrovně zahrnuje obecný úvod a rozbalitelné schopnosti
-u Barbara, Bojovníka, Mnicha a Tuláka. GUIDE-01, GUIDE-02A a GUIDE-02B byly
-ověřeny rozšířenými strukturálními a obsahovými regresními testy; součástí
-akceptace byly také dokončené obsahové opravy těchto čtyř povolání.
+Dokončený obsah první úrovně zahrnuje rozbalitelné schopnosti všech 12
+povolání. GUIDE-01 a GUIDE-02A–F byly ověřeny strukturálními a obsahovými
+regresními testy; manuální akceptace je uvedena výše.
 
 Záložka **Mechaniky** obsahuje Vlastnosti a záchranné hody, Bonus zdatnosti,
 Dovednosti a zdatnost a Spell slots. Aktuální obsah vysvětluje všech šest
@@ -1009,9 +1034,11 @@ Implementace má být záměrně jednoduchá:
 
 ### Rozsah a priority
 
-Základní obsah příručky je dokončený a ověřený. Další vysvětlení mechanik,
-navázaná na stejné přepínače Vedoucího jako části průkazu, jsou pouze
-schváleným směrem a zatím nejsou implementovaná.
+Obsah příručky zahrnuje 33 hlavních témat ras, povolání a zázemí a
+implementované kapitoly Mechaniky a Úrovně. Mechaniky vlastností, zdatnosti
+a záchranných hodů jsou součástí aktuálního obsahu; jejich jednotlivé
+akceptační a testovací důkazy jsou uvedeny v této sekci a v §35. Další
+výuková témata a pravidla vyšších úrovní se doplňují podle průběhu session.
 
 **Později:** další výuková témata podle průběhu session, pravidla dalších
 úrovní, případné vyhledávání a další navigační pomůcky podle potřeby.
@@ -1046,6 +1073,12 @@ indexy pro zápisy, Studentský průkaz a přehled Nezapomeň! si ponechávají
 původní pořadí.
 
 ### Schválené rozšíření Schopností (DEC-ABILITY-01 až DEC-ABILITY-10)
+
+Schválená rozhodnutí pokrývají univerzální počítadlo, oddělenou připomínku,
+odvozený přehled Nezapomeň!, rozsah editace, hranice ovládání, zachování
+spotřeby při změně maxima, serializaci zápisů, ochranu rozepsaných změn
+a limity. Vztahují se na popsanou implementaci; neznamenají automatické
+odpočty, vyhodnocování ani realtime synchronizaci.
 
 Každá schopnost může mít nepovinné univerzální počítadlo zbývajících bodů
 nebo použití a nepovinnou krátkou připomínku oddělenou od běžné poznámky.
@@ -1146,7 +1179,7 @@ slučitelné se současným způsobem ukládání.
 
 ### Základní Markdown
 
-Inventář i Studentský sešit podporují v MVP pouze:
+Pouze Studentský sešit podporuje v MVP:
 
 -   nadpisy `#`–`###`,
 -   tučné písmo a kurzívu,
@@ -1239,15 +1272,12 @@ Aplikace nevyhodnocuje úspěch.
 
 ### Kouzelnická matematika
 
-Postava může mít nastavenou sesílací vlastnost.
-
-Aplikace z jejího modifikátoru a proficiency bonusu automaticky
-vypočítá:
-
--   bonus k útoku kouzlem,
--   SO záchrany kouzla.
-
-Automatizujeme výpočet čísla, nikoliv použití pravidla.
+Studijní příručka obsahuje výukové vzorce a příklady sesílací vlastnosti,
+bonusu k útoku kouzlem a SO záchrany kouzla. V současném aplikačním kódu
+není samostatné pole ani odvození sesílací vlastnosti, automatický výpočet
+těchto dvou výsledků ani jejich výsledkové UI doloženo. Evidence kouzel
+zůstává ruční. Automatický výpočet kouzelnické matematiky je schválený
+budoucí návrh, nikoli implementovaná funkce.
 
 ------------------------------------------------------------------------
 
@@ -1259,11 +1289,12 @@ persistence a použití ve Studentském průkazu i Studijním panelu.
 Spell sloty jsou sdílený stav **aktuální / maximum** uložený v
 `characters.spell_slot_state` přes existující autorizované RPC.
 
-Maximum se odvozuje z povolání a úrovně podle D&D 5e (2014), s ruční
-korekcí. Při změně povolání nebo úrovně se korekce ruší. Dítě sloty ručně
-čerpá a obnovuje včetně tlačítka **Obnovit všechny pozice**; při level-upu
-se zachová počet spotřebovaných pozic. Nevzniká automatické sesílání ani
-systém odpočinků. Funkčnost byla ručně ověřena.
+Základní maximum se odvozuje z povolání a úrovně podle D&D 5e (2014), hráč
+může maximum ručně korigovat. Při změně povolání nebo úrovně se korekce ruší.
+Dítě sloty ručně čerpá a obnovuje včetně tlačítka **Obnovit všechny pozice**;
+při zvýšení úrovně se zachová počet spotřebovaných pozic. Nevzniká
+automatické sesílání ani obnova při odpočinku. Funkčnost byla ručně ověřena;
+úplné ověření všech tabulek a korekcí zůstává v RULES-GAP-01/02.
 
 Mohou být zobrazeny například:
 
@@ -1271,11 +1302,9 @@ Mohou být zobrazeny například:
 
 Dítě slot samo spotřebuje nebo vrátí.
 
-Aplikace:
-
--   automaticky neodečítá slot při seslání,
--   automaticky neobnovuje sloty při odpočinku,
--   zatím automaticky neodvozuje maximum slotů z class/level.
+Aplikace neodečítá slot při seslání ani neobnovuje sloty při odpočinku.
+Úplné pravidlové a regresní ověření tabulek všech relevantních povolání a
+úrovní i chování korekce při změně povolání zůstává otevřené (§35).
 
 Přípravu kouzel v MVP neřešíme.
 
@@ -1285,9 +1314,9 @@ Seznam kouzel znamená kouzla, která dítě aktuálně zná/používá.
 
 ## 19. Inventář
 
-Původní textové pole Inventáře zůstává pouze historickým základem. Strukturovaný
-Inventář je implementovaný a živě akceptovaný ve větvi
-`feature/structured-inventory`, zatím však není mergnutý do `main`.
+Původní textové pole `inventory` a uložené hodnoty zůstávají historickým
+úložištěm. Strukturovaný Inventář je v `main` a produkci; merge `3e49be1`.
+Funkčnost byla potvrzena také integrovanou produkční UAT 7. 12. 2026.
 
 Strukturovaný Inventář má pro každý předmět samostatný záznam
 navázaný na postavu:
@@ -1299,7 +1328,7 @@ navázaný na postavu:
 - označení **Neprodejné**; neprodejnost nevylučuje uvedení ceny,
 - nepovinnou textovou poznámku.
 
-Hráč ve větvi kompletně přidává, zobrazuje, upravuje a maže předměty
+Hráč kompletně přidává, zobrazuje, upravuje a maže předměty
 v Studentském průkazu i Studijním panelu nad stejnými daty. Vedoucí zůstává
 read-only a operace musí být serverově autorizované. Aplikace neprovádí obchod.
 
@@ -1318,9 +1347,8 @@ Nevytváříme:
 -   automatickou vazbu inventář → útoky,
 -   databázi předmětů.
 
-Strukturovaný inventář zůstává prioritou **Důležité**; implementace je
-dokončená na větvi a čeká na merge do `main`. Automatické mechanické účinky
-předmětů zůstávají mimo rozsah.
+Strukturovaný Inventář zůstává prioritou **Důležité**. Automatické mechanické
+účinky předmětů zůstávají mimo rozsah.
 
 ------------------------------------------------------------------------
 
@@ -1795,7 +1823,7 @@ použije se jednoduché rozumné ukládání/debounce.
 
 ------------------------------------------------------------------------
 
-## 30. MVP
+## 30. Aktuální produktový scope
 
 MVP zahrnuje:
 
@@ -1808,7 +1836,10 @@ již existujících funkčních mechanik ani výpočtů používaných jinými f
 3.  domovskou stránku Můj deník / Vstoupit do hry,
 4.  jednoduchý seznam hráčů pro Vedoucího,
 5.  jeden účet může mít více postav; každá postava má vlastní deník a token,
-6.  plný deník s vždy viditelným základem, Inventářem a Studentským sešitem;
+6.  plný průkaz s vždy viditelným základem a jednoduchou evidencí Inventáře
+    a Studentského sešitu; jejich současná strukturovaná podoba je rozšířením
+    priority **Důležité** popsaným v §19 a §35. Při zavedení řízené viditelnosti
+    zůstaly Vlastnosti a záchranné hody viditelné;
     stávající Vlastnosti a záchranné hody zůstávají při zavedení řízené
     viditelnosti viditelné,
 7.  portrét = token,
@@ -1823,12 +1854,14 @@ již existujících funkčních mechanik ani výpočtů používaných jinými f
 16. ruční AC + poznámka,
 17. schopnosti jako název + poznámka,
 18. XP + level a jednoduchý threshold hint; změna levelu zůstává ruční,
-19. Studijní příručku podle §14 s implementovanou a ověřenou první úrovní
-    obsahu; další mechanická vysvětlení zůstávají schváleným směrem mimo
-    povinné MVP,
-20. Inventář jako jedno volné textové pole; dítě edituje, Vedoucí čte read-only,
+19. Studijní příručku podle §14 s implementovanými a akceptovanými mechanikami
+    vlastností, zdatnosti a záchranných hodů; další témata a pravidla vyšších
+    úrovní se doplňují podle session,
+20. evidence Inventáře jako minimální požadavek; současné strukturované
+    záznamy sdílené v průkazu a panelu jsou schváleným rozšířením priority
+    **Důležité** podle §19 a §35 (hráč CRUD, Vedoucí read-only),
 21. samostatné Příběhové pozadí a Studentský sešit; sešit je jedno volné textové pole pro herní poznámky, dítě jej edituje, Vedoucí čte read-only,
-22. základní Markdown pro Inventář a Studentský sešit v rozsahu §15,
+22. základní Markdown pouze pro Studentský sešit v rozsahu §15,
 23. plný deník + kompaktní mapový panel nad stejnými daty,
 24. mapa + tokeny + kostky + panel deníku; lokální zoom/pan a ovladač „Přizpůsobit mapu“ pro hráče i Vedoucího,
 25. upload/příprava map Vedoucím,
@@ -1842,7 +1875,8 @@ již existujících funkčních mechanik ani výpočtů používaných jinými f
 33. map-specific pozice NPC + visible/hidden bez posílání hidden dat hráčům,
 34. jednoduché kostky,
 35. krátkodobý společný roll log,
-36. persistence důležitého stavu a reconnect.
+36. persistence důležitého stavu a reconnect,
+37. lokální pravítko po polích podle §23 bez ukládání, realtime ani automatické validace.
 
 Systém společného ručního řízení viditelnosti mechanických částí podle §7
 byl dokončen v prioritě **Důležité**, nikoliv jako nové povinné MVP.
@@ -1863,7 +1897,8 @@ Toto je obranná zeď proti scope creepu:
 -   automatické damage,
 -   automatické odvozování attack bonusu z vybavení,
 -   movement validation,
--   distance measurement,
+-   pokročilé měření vzdáleností a automatická validace pohybu nebo dosahu
+    (omezené lokální pravítko po polích je součástí MVP podle §23),
 -   map drawing,
 -   lights,
 -   doors,
@@ -1892,7 +1927,8 @@ Toto je obranná zeď proti scope creepu:
 -   online/offline presence,
 -   grid offset/rotation/detection,
 -   univerzální RPG engine,
--   subraces,
+-   další podrasová pravidla a jejich automatické aplikování (evidence
+    schválených podras je popsána v §10),
 -   feats,
 -   alignment,
 -   systém víry/božstva,
@@ -1902,7 +1938,7 @@ Toto je obranná zeď proti scope creepu:
 
 ------------------------------------------------------------------------
 
-## 32. Definice úspěchu
+## 32. Kritéria úspěchu produktu
 
 První verze je úspěšná, pokud:
 
@@ -1915,7 +1951,7 @@ První verze je úspěšná, pokud:
 -   může otevřít deník bez opuštění mapy,
 -   používá jednoduché kostky,
 -   mění HP a další běžný stav v rozsahu první session,
--   edituje Inventář a Studentský sešit se základním Markdownem,
+-   edituje strukturovaný Inventář a Studentský sešit; Markdown používá pouze v sešitu,
 -   Vedoucí může Inventář a Studentský sešit zobrazit read-only,
 -   Vedoucí dokáže měnit scénu,
 -   Vedoucí dokáže rozmísťovat hráče a NPC,
@@ -1966,47 +2002,14 @@ Musí být spolehlivý, ale jednoduchý.
 
 ------------------------------------------------------------------------
 
-## 34. Roadmapa prvních 20 dní
+## 34. Historická roadmapa prvních 20 dní
 
-### Aktuální stav ve verzi 1.1.19
-
-Reorganizace Vedoucího je implementovaná a ověřená se skutečným Supabase
-a dvěma klienty. Serverová autorizace Studentského průkazu je implementovaná
-autorizovanými RPC. SQL bezpečnostní regresní testy ještě vyžadují dokončení
-ověření. `tests/game-layout.cjs` má známý problém se zastaralou fixture;
-nejde o změnu produktového chování. Níže uvedená roadmapa zůstává původním
-plánovacím rámcem.
-
-Režim Mapa / Obrázek prošel automatickými testy a osmi akceptačními scénáři
-se skutečným Supabase a dvěma klienty. První vizuální etapa je dokončená:
-login a homepage hráče i Vedoucího prošly vizuální a funkční akceptací.
-Vizuální návrh záložky Průkaz byl následně schválen; pro Inventář a Sešit
-byl schválen shodný styl vnějšího rámu. Merge `591f35d` na `main` dokončil
-Schopnosti, společnou řízenou viditelnost, mobilní úpravy, databázový základ
-Dovedností a bezpečnostní opravy přístupu k postavám a portrétům.
-SQL integrační testy, které nebyly provedeny, nejsou označeny jako úspěšné.
-Studijní příručka má implementovanou a ověřenou první sadu 33 témat
-(8 ras, 12 povolání a 13 zázemí) a dokončený obsah dovedností podle §14.
-GUIDE-01, GUIDE-02A a GUIDE-02B jsou dokončené a akceptované včetně
-automatických testů a manuální kontroly; zahrnují kategorie Úrovně, obecný
-obsah první úrovně, rozbalitelné schopnosti první úrovně u Barbara,
-Bojovníka, Mnicha a Tuláka a související obsahové opravy.
-AUDIT-01 a ANALYSIS-01 nepotvrdily chyby v kontrolovaných základních
-výpočtech, ale audit pravidlového obsahu není úplný. Samostatné integrační
-SQL testy nebyly provedeny; persistence byla ověřena manuálně v aplikaci
-připojené k Supabase. Veřejné nasazení kompatibilního frontendu nebylo
-potvrzeno.
-Herní obrazovka podle §39 čeká na samostatnou fázi. Ostatní otevřené
-úkoly MVP a jejich priority se nemění.
-
-ABILITY-AUDIT-01 je dokončený a akceptovaný; ABILITY-DESIGN-01 je dokončený
-a akceptovaný s upřesněními DESIGN-N01 až DESIGN-N05. Implementace rozšíření
-Schopností je plánována v pořadí ABILITY-01 až ABILITY-05.
-
-Větev `feature/leader-gui` dokončila schválené GUI Vedoucího pro Hráče, Mapy
-a NPC včetně read-only náhledu průkazu bez vnitřního scrollbaru, bezpečného
-zobrazení username vlastníka a sjednocené hierarchie akcí. Jde o dokončení
-prezentačního rozhraní nad existujícími funkcemi, ne o rozšíření product scope.
+Tato sekce zachovává původní plánovací rámec prvních 20 dní. Je historickým
+plánem, nikoli soupisem aktuální implementace, výsledků ani backlogu.
+Aktuální produktový stav je popsán v §§7–32 a §35. Původní požadavek zde
+záměrně ponechává Inventář jako jedno volné textové pole a Markdown pro
+Inventář a Studentský sešit; pozdější strukturovaná implementace Inventáře
+je popsána v §19 a má prioritu Důležité.
 
 ### Dny 1--3 --- Technický spike
 
@@ -2043,9 +2046,9 @@ Pokud ne, řešíme architekturu/realtime, nikoliv CSS.
 -   HP/AC,
 -   XP/level,
 -   schopnosti,
--   Inventář jako jedno volné textové pole,
+-   Inventář jako strukturované záznamy; původní volný text zůstává historicky uložen,
 -   Studentský sešit jako jedno volné textové pole a Příběhové pozadí,
--   základní Markdown pro Inventář a Studentský sešit,
+-   základní Markdown pouze pro Studentský sešit,
 -   ukládání/autosave.
 
 Chybějící UI a další implementace funkcí uvedených v §35 jako **Později**
@@ -2098,7 +2101,7 @@ Pokud jsme pozadu, **škrtáme funkce; nezvětšujeme scope**.
 
 ------------------------------------------------------------------------
 
-## 35. Prioritizační model
+## 35. Prioritizace a stav backlogu
 
 ### MVP
 
@@ -2123,13 +2126,10 @@ SKILL-COUNT-01, GUIDE-SKILL-01, GUIDE-SKILL-01-FIX-01/02, GUIDE-SKILL-02
 a GUIDE-SKILL-02-FIX-01 jsou dokončené a akceptované. Třístavový model,
 počítadlo, výukový obsah, legenda a kontextové odkazy již nejsou pouze návrhem.
 
-Otevřené zůstávají:
-
-- RULES-TEST-01 – rozšíření pravidlových testů,
-- GUIDE-CONTENT-AUDIT – dokončení obsahového auditu,
-- GUIDE-02C až GUIDE-02F – zbývajících osm povolání a závěrečná kontrola.
-
-Jejich schválený rozsah a priorita se nemění.
+Dokončené a akceptované jsou RULES-TEST-01; GUIDE-CONTENT-AUDIT
+(v kontrolovaném rozsahu), GUIDE-CONTENT-FIX-01, GUIDE-02C–F; ABILITY-01–05
+a ABILITY-UX-01. Akceptace GUIDE-02C/D/E/F: 18/18, 30/30, 30/30 a 35/35;
+GUIDE-CONTENT-FIX-01: 10/10 PASS.
 
 Rozšíření Schopností s prioritou **Důležité** je dokončené a akceptované:
 
@@ -2142,9 +2142,9 @@ Rozšíření Schopností s prioritou **Důležité** je dokončené a akceptova
 
 Otevřené navazující tickety:
 
-- DOC-AUDIT-01 – kompletní revize dokumentace,
-- DOC-UPDATE-03 – zapracování výsledků revize,
 - GIT-CHECKPOINT-03 – uzavření vývojové etapy.
+
+DOC-AUDIT-01 je akceptovaný; DOC-UPDATE-03 je zpracovaný a čeká na kontrolu dokumentu.
 
 Původní pracovní názvy ABILITY-RESOURCE-01, ABILITY-REMINDER-01 a
 ABILITY-PANEL-01 jsou nahrazené tímto rozdělením. Automatické odpočty,
@@ -2155,10 +2155,37 @@ Spell sloty podle §18 jsou implementované a ověřené. Katalog kouzel,
 filtrování a úplné herní karty zůstávají **Později**; úplná pravidlová
 nápověda Studijní příručky a její propojení (SLOT-05) ještě vyžadují akceptaci.
 
-Strukturovaný Inventář podle §19 je prioritou **Důležité**, implementace je
-dokončená a živě akceptovaná na `feature/structured-inventory`; čeká na
-merge do `main`. Předměty jsou samostatné serverově autorizované záznamy
-sdílené mezi Studentským průkazem a Studijním panelem, Vedoucí je pouze čte.
+Strukturovaný Inventář podle §19 je prioritou **Důležité**, implementovaný,
+živě akceptovaný, mergnutý do `main` (3e49be1) a nasazený v produkci.
+Předměty jsou samostatné serverově autorizované záznamy sdílené mezi
+Studentským průkazem a Studijním panelem, Vedoucí je pouze čte.
+
+Otevřené důležité ověřovací tickety:
+
+- RULES-GAP-01 – úplné ověření tabulek kouzelných pozic pro relevantní povolání a úrovně,
+- RULES-GAP-02 – ověření ručních korekcí kouzelných pozic při změně povolání.
+
+RULES-GAP-03 – přímé automatické porovnání shody údajů stejné postavy v obou pohledech – má prioritu **Později**.
+SLOT-05 (úplná pravidlová nápověda a propojení) zůstává bez doložené úplné akceptace.
+Katalog kouzel a další odložené mechaniky zachovávají priority uvedené v příslušných sekcích.
+
+RULES-TEST-01 je dokončený a akceptovaný. Sady pokrývají 20 podporovaných
+hodnot vlastností, proficiency bonus pro 20 úrovní, hranice XP včetně
+sousedních hodnot a zachování ruční změny úrovně; příslušné automatické sady
+3/3 PASS podle předchozí akceptace.
+
+ABILITY-01–05 byly dokončeny, akceptovány a nasazeny 7. 12. 2026:
+implementace `13f5eef`, PR #41 / merge `6c5416e`, ručně aplikovaná migrace
+`20261201120000_character_feature_extensions.sql`, DB pre/post kontroly
+8/8 PASS, 12 postav a 5 schopností zachováno, shodný otisk
+`c5e30af3eb0d126dc4a2853f3620c02a`, Node sady 12/12 PASS a integrovaná
+produkční UAT 52/52 PASS. DB kontroly byly read-only a nenahrazují úplné
+SQL integrační ani negativní autorizační testy.
+
+ABILITY-UX-01 bylo dokončeno, akceptováno a nasazeno 10. 12. 2026:
+commit `2020add`, AC 9/9 PASS, Node 12/12 PASS, manuální akceptace a
+produkční retest 4/4 PASS. Automatický browserový test
+`game-layout-recovery.cjs` byl **NOT RUN**.
 
 ### Později
 
@@ -2218,21 +2245,17 @@ Pokud funkce není potřebná pro první session, standardní výsledek je
 
 ------------------------------------------------------------------------
 
-## 37. Otevřená rozhodnutí
+## 37. Otevřená produktová rozhodnutí
 
-Následující věci zatím nejsou definitivně uzavřené a mají se řešit až ve
-chvíli, kdy jsou potřeba:
+Následující budoucí otázky zatím neřešíme. Současná implementace zůstává
+beze změny; vrátíme se k nim až při konkrétní potřebě podle §36:
 
--   přesná informační architektura záložek kompaktního deníku,
--   přesný datový model,
--   přesná implementace souřadnic čtvercové mřížky a snapu,
--   rozsah class-specific částí deníku,
--   detaily jednoduché pomůcky pro generování hodnot vlastností,
--   přesný způsob výběru aktivní postavy / přepínání mezi více postavami na jednom účtu,
--   potřeba dalších záložek Studentského průkazu nad rámec MVP trojice
-    Průkaz / Inventář / Sešit podle skutečného hraní.
+- budoucí způsob výběru a přepínání mezi více postavami na jednom účtu,
+- případná jednoduchá pomůcka ke generování hodnot vlastností,
+- potřeba dalších záložek Studentského průkazu nad rámec současných Průkaz /
+  Kouzla / Inventář / Sešit.
 
-Neřešit je předčasně jen kvůli „kompletnímu návrhu".
+Další nevyřešené ověřovací úkoly jsou vedené v backlogu §35.
 
 ------------------------------------------------------------------------
 
@@ -2299,9 +2322,9 @@ Tento vizuální jazyk je globální směr pro:
 Samotný **map-space je herní obsah**. Nemá se kvůli vizuálnímu sjednocení
 přebarvovat, filtrovat ani měnit jeho souřadnicová či drag logika.
 
-Studijní příručka má po GUIDE-01, GUIDE-02A a GUIDE-02B dokončené a
-akceptované první úrovně obsahu; další vizuální nebo obsahové rozšiřování se
-řídí §14 a backlogem v §35.
+Studijní příručka má po GUIDE-01, GUIDE-02A–F a GUIDE-CONTENT-FIX-01
+dokončený a akceptovaný obsah první úrovně; další rozšiřování se řídí §14
+a backlogem v §35.
 
 Styl se zavádí postupně:
 
@@ -2313,8 +2336,9 @@ Styl se zavádí postupně:
     schválena; Inventář a Sešit se sjednocují se stejným rámem. Read-only
     náhled Vedoucího používá výšku skutečného obsahu a dvojjazyčné popisky
     Vlastností se zalamují uvnitř karet.
-3.  Vizuální sjednocení okolního UI herní obrazovky (`game.html`) zůstává
-    další plánovanou prací.
+3.  Herní obrazovka (`game.html`) je implementovaná a obsahuje akademické
+    vizuální úpravy. Kompletní samostatná vizuální akceptace celé obrazovky
+    není doložena; tato formulace nevytváří nový požadavek na redesign.
 
 Na `main` je součástí schváleného charakterového UI také mobilní uspořádání
 Úroveň/XP/HP/AC jako 2 × 2 a Vlastností jako 2 sloupce × 3 řady.
@@ -2380,3 +2404,24 @@ Při novém rozhodnutí:
 Implementační detaily a jednotlivé Codex tickety mají být vedeny
 odděleně. PROJECT_BRIEF nemá postupně bobtnat do technické dokumentace
 celé aplikace.
+
+### Pravidlové zdroje a způsob spolupráce
+
+- Produktový zdroj pravdy je tento brief. Codex implementuje schválené malé
+  tickety; nerozhoduje o scope ani prioritách. Výukový obsah dostává jako
+  kompletní schválené texty.
+- Pravidlovým základem je D&D 5e (2014). Primárním zdrojem je lokální
+  `PHB_5e_sahy.pdf`; `Uvodni_sada_pravidla_v1.10.pdf` je doplňkový zdroj.
+  Při rozporu má přednost PHB a rozpor se zaznamená. Nečitelnou nebo
+  neověřitelnou pasáž označíme, nevymýšlíme potvrzení.
+- Zachováváme zavedenou aplikační terminologii a dvojjazyčné názvy.
+  V nových textech pro děti používáme označení „vedoucí kroužku“; role ani
+  existující texty se globálně nepřejmenovávají.
+- PDF příručky a `artifacts/` jsou lokální a ignorované Gitem; PDF se
+  nepřidávají do veřejných souborů ani verzovaného textu.
+- Git operace včetně indexu/commitu/mergu/pushu a aplikování produkčních
+  migrací provádí uživatel ručně. Cloudflare automaticky nasazuje z `main`.
+- Používáme dostupné automatické testy a manuální akceptaci; nevytváříme
+  testovací prostředí bez konkrétního důvodu. Neprovedený test označíme
+  `NOT RUN`; chybějící historický důkaz označíme jako nedostupný, nikoli
+  jako domyšlený výsledek.
