@@ -67,7 +67,8 @@ function harness(initial, { role = 'player', visible = true } = {}) {
   const context = vm.createContext({ document, $, panel, gameUser: { role, session_token: 'session' }, loadCharacter, updateCharacterField });
   vm.runInContext(shared + '\n' + controller, context);
   if (visible) vm.runInContext('setupFeatures(db, character)', Object.assign(context, { db: {}, character }));
-  function row(index) { return elements['game-features-list'].children.filter(item => item.className === 'game-feature')[index]; }
+  function row(index) { return elements['game-features-list'].children.filter(item => item.className === 'game-feature')
+    .find(item => item.children[0].textContent === character.features[index]?.name); }
   function control(index, action) { return row(index).children.find(item => item.className === 'game-feature-counter')?.children.find(item => item.className === `game-feature-counter-${action}`); }
   function value(index) { return row(index).children.find(item => item.className === 'game-feature-counter')?.children[0].textContent; }
   function edit(index) { return row(index).children.find(item => item.className === 'game-feature-reminder-edit'); }
@@ -88,7 +89,7 @@ function harness(initial, { role = 'player', visible = true } = {}) {
     { name: 'Druhá', note: '', counter: { max: 1, current: 0 } },
   ];
   const h = harness(original);
-  assert.deepEqual(h.elements['game-features-list'].children.map(row => row.children[0].textContent), original.map(item => item.name));
+  assert.deepEqual(h.elements['game-features-list'].children.map(row => row.children[0].textContent), [original[0].name, original[2].name, original[1].name]);
   assert.equal(h.row(0).children[1].textContent, original[0].note);
   assert.equal(h.row(0).children[0].children.length, 0, 'names are text, not HTML');
   assert.equal(h.value(0), '5/5');
@@ -110,6 +111,54 @@ function harness(initial, { role = 'player', visible = true } = {}) {
   assert.equal(h.elements['game-reminders-list'].children[0].children.length, 2, 'overview is read-only');
   assert.equal(h.edit(0).textContent, 'Upravit připomínku');
   assert.equal(h.edit(1).textContent, 'Přidat připomínku');
+
+  const mixed = [
+    { name: 'Bez první', note: 'První', reminder: 'Připomenout první' },
+    { name: 'S první', note: 'Druhá', reminder: 'Připomenout druhou', counter: { max: 5, current: 5 } },
+    { name: 'Bez druhá', note: 'Třetí' },
+    { name: 'S vyčerpaná', note: 'Čtvrtá', reminder: 'Připomenout čtvrtou', counter: { max: 3, current: 0 } },
+    { name: 'S třetí', note: 'Pátá', counter: { max: 4, current: 2 } },
+    { name: 'Bez třetí', note: 'Šestá' },
+  ];
+  const priority = harness(mixed);
+  const displayNames = () => priority.elements['game-features-list'].children
+    .filter(item => item.className === 'game-feature').map(item => item.children[0].textContent);
+  assert.deepEqual(displayNames(), ['S první', 'S vyčerpaná', 'S třetí', 'Bez první', 'Bez druhá', 'Bez třetí']);
+  assert.deepEqual(priority.character.features.map(feature => feature.name), mixed.map(feature => feature.name));
+  assert.deepEqual(priority.elements['game-reminders-list'].children.map(item => item.children[0].textContent),
+    ['Bez první', 'S první', 'S vyčerpaná'], 'Nezapomeň! keeps stored order');
+  await priority.control(1, 'minus').click();
+  assert.equal(priority.writes[0][1].counter.current, 4, 'first visual row writes original index 1');
+  assert.deepEqual(priority.writes[0].filter((feature, index) => index !== 1), mixed.filter((feature, index) => index !== 1));
+  await priority.control(3, 'restore').click();
+  assert.equal(priority.writes[1][3].counter.current, 3, 'depleted counter remains in the priority group');
+  await priority.control(4, 'plus').click();
+  assert.equal(priority.writes[2][4].counter.current, 3);
+  assert.deepEqual(displayNames(), ['S první', 'S vyčerpaná', 'S třetí', 'Bez první', 'Bez druhá', 'Bez třetí']);
+  await priority.edit(0).click();
+  priority.input().input('Změněná připomínka bez počítadla');
+  await priority.action(0, 'Uložit připomínku').click();
+  assert.equal(priority.writes[3][0].reminder, 'Změněná připomínka bez počítadla',
+    'fourth visual row edits original index 0');
+  assert.equal(priority.writes[3][1].counter.current, 4);
+  assert.equal(priority.writes[3][3].counter.current, 3);
+  assert.deepEqual(priority.character.features.map(feature => feature.name), mixed.map(feature => feature.name));
+  assert.deepEqual(priority.elements['game-reminders-list'].children.map(item => item.children[0].textContent),
+    ['Bez první', 'S první', 'S vyčerpaná']);
+  await priority.edit(5).click();
+  priority.input().input('Rozepsaná šestá');
+  await priority.control(1, 'minus').click();
+  assert.equal(priority.input().value, 'Rozepsaná šestá');
+  await priority.action(5, 'Uložit připomínku').click();
+  assert.equal(priority.writes.at(-1)[5].reminder, 'Rozepsaná šestá');
+  assert.equal(priority.writes.at(-1)[1].counter.current, 3);
+  assert.deepEqual(priority.character.features.map(feature => feature.name), mixed.map(feature => feature.name));
+  const onlyPlain = harness(mixed.filter(feature => !feature.counter));
+  assert.deepEqual(onlyPlain.elements['game-features-list'].children.map(item => item.children[0].textContent),
+    ['Bez první', 'Bez druhá', 'Bez třetí']);
+  const onlyCounters = harness(mixed.filter(feature => feature.counter));
+  assert.deepEqual(onlyCounters.elements['game-features-list'].children.map(item => item.children[0].textContent),
+    ['S první', 'S vyčerpaná', 'S třetí']);
 
   await h.control(0, 'plus').click();
   assert.equal(h.writes.length, 0, 'disabled direct invocation does not write');
