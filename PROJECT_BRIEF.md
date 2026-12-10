@@ -1,10 +1,15 @@
 # PROJECT BRIEF --- Webová aplikace pro dětské D&D
 
-**Verze:** 1.1.27
+**Verze:** 1.1.28
 **Stav dokumentu:** aktualizovaný scope a přijatá rozhodnutí pro MVP\
 **Pravidlový základ:** D&D 5e (2014)\
 **Cílová skupina:** přibližně 10 uživatelů\
 **Deadline první hratelné verze:** přibližně 20 dní od zahájení vývoje
+
+### Změny ve verzi 1.1.28
+
+- ABILITY-01 až ABILITY-05 jsou nasazené v produkci a akceptované; integrovaná manuální UAT skončila 52/52 PASS,
+- ABILITY-UX-01 je dokončené a uživatelsky akceptované: ve Studijním panelu se schopnosti s počítadlem zobrazují první, se zachováním vzájemného pořadí obou skupin a původních indexů pro zápisy; pořadí uložených dat, Studentského průkazu a Nezapomeň! se nemění.
 
 ### Změny ve verzi 1.1.27
 
@@ -1034,8 +1039,11 @@ schopnost.
 Na `main` je implementovaná rozbalovací sekce pod Vlastnostmi s názvem a
 poznámkou. Schopnosti mají CRUD, persistence a read-only zobrazení pro
 Vedoucího. Existuje také skupinové řízení viditelnosti features. Počítadla,
-připomínky a přehled **Nezapomeň!** jsou schválené rozšíření, zatím však
-neimplementované.
+připomínky a přehled **Nezapomeň!** jsou nasazené a akceptované. V herním
+seznamu se schopnosti s počítadlem zobrazují první, se zachováním původního
+pořadí uvnitř obou skupin. Jde pouze o pořadí vykreslení: uložený seznam,
+indexy pro zápisy, Studentský průkaz a přehled Nezapomeň! si ponechávají
+původní pořadí.
 
 ### Schválené rozšíření Schopností (DEC-ABILITY-01 až DEC-ABILITY-10)
 
@@ -1045,9 +1053,9 @@ Maximum nastavuje hráč ručně; aplikace jej neodvozuje z pravidel D&D.
 Připomínka je uložená pouze u schopnosti a zobrazuje se u ní i v odvozeném
 read-only přehledu **Nezapomeň!** ve Studijním panelu; nevzniká druhé úložiště.
 
-Studentský průkaz bude poskytovat plnou správu schopností, připomínek a
+Studentský průkaz poskytuje plnou správu schopností, připomínek a
 počítadel včetně zapnutí/vypnutí, maxima, čerpání, korekce a obnovy. Studijní
-panel bude umožňovat úpravu připomínky, čerpání, korekci a obnovu počítadla a
+panel umožňuje úpravu připomínky, čerpání, korekci a obnovu počítadla a
 čtení přehledu Nezapomeň!; přidávání/mazání schopností, název, běžná poznámka,
 maximum a zapnutí/vypnutí počítadla zůstanou výhradně v průkazu. Vedoucí
 nadále pouze čte.
@@ -1059,7 +1067,7 @@ bodů: `spent = oldMax - oldCurrent`, `newCurrent = max(0, newMax - spent)`.
 Nové počítadlo začíná plné, vypnutí odstraní počítadlo i jeho hodnoty a
 opětovné zapnutí vytvoří novou plnou zásobu.
 
-Nezapomeň! bude rozbalitelná sekce v záložce Přehled Studijního panelu pod
+Nezapomeň! je rozbalitelná sekce v záložce Přehled Studijního panelu pod
 základními údaji postavy. Ve výchozím stavu je rozbalená, lze ji ručně sbalit,
 v nadpisu zobrazuje počet připomínek, zachovává pořadí schopností a nezobrazuje
 prázdné položky ani se nezobrazí při nulovém počtu připomínek nebo skrytých
@@ -1079,13 +1087,13 @@ Schválený technický směr zachovává `characters.features` jako JSONB s
 povinným `name` a `note`, nepovinným `reminder` a nepovinným `counter` s
 `max` a `current`. Absence klíče znamená nepoužívané rozšíření. Nevzniká
 nová tabulka ani sloupec, stabilní ID ani backfill; zachová se pořadí a
-identifikace podle indexu. Serverová validace se rozšíří navazující migrací
+identifikace podle indexu. Serverová validace je rozšířená navazující migrací
 a markerem `features-v1`; marker `states-v1` pro dovednosti zůstává zachován.
 Technický návrh počítá s autoritativním pětargumentovým
 `player_update_character` a kompatibilními wrappery, zachováním ostatních
 RPC/oprávnění, jedním potvrzeným seznamem a společnou blokací zápisů na
 stránce, malými společnými JS funkcemi a převzetím pouze relevantní části
-potvrzené odpovědi serveru. Jde o schválený návrh, nikoli implementovaný stav.
+potvrzené odpovědi serveru. Tento návrh je implementovaný a akceptovaný.
 
 #### Technická upřesnění DESIGN-N01 až DESIGN-N05
 
@@ -2123,13 +2131,17 @@ Otevřené zůstávají:
 
 Jejich schválený rozsah a priorita se nemění.
 
-Rozšíření Schopností má prioritu **Důležité**. Otevřené navazující tickety:
+Rozšíření Schopností s prioritou **Důležité** je dokončené a akceptované:
 
 - ABILITY-01 – datový kontrakt, ochrana a zachování dat,
 - ABILITY-02 – počítadla ve Studentském průkazu,
 - ABILITY-03 – připomínky ve Studentském průkazu,
 - ABILITY-04 – čerpání ve Studijním panelu,
 - ABILITY-05 – připomínky během hry a Nezapomeň!,
+- ABILITY-UX-01 – prioritní zobrazení schopností s počítadlem ve Studijním panelu.
+
+Otevřené navazující tickety:
+
 - DOC-AUDIT-01 – kompletní revize dokumentace,
 - DOC-UPDATE-03 – zapracování výsledků revize,
 - GIT-CHECKPOINT-03 – uzavření vývojové etapy.

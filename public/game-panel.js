@@ -111,7 +111,12 @@ function renderFeatures(character, onCounter = null, busy = false, onReminder = 
     } else list.textContent = 'Zatím nemáš zapsané žádné schopnosti.';
     return controls;
   }
-  for (const [index, feature] of features.entries()) {
+  const indexed = features.map((feature, index) => ({ feature, index }));
+  const displayOrder = [
+    ...indexed.filter(({ feature }) => feature.counter),
+    ...indexed.filter(({ feature }) => !feature.counter),
+  ];
+  for (const { feature, index } of displayOrder) {
     const item = document.createElement('article');
     item.className = 'game-feature';
     const name = document.createElement('h3');
