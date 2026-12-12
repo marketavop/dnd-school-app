@@ -617,6 +617,7 @@ function setupSpells(db, character) {
   const addOpen = document.querySelector('#spell-add-open');
   const catalogDialog = document.querySelector('#spell-catalog-dialog');
   const catalogSearch = document.querySelector('#spell-catalog-search');
+  const catalogView = document.querySelector('#spell-catalog-view');
   const catalogList = document.querySelector('#spell-catalog-list');
   const catalogStatus = document.querySelector('#spell-catalog-status');
   const catalogOverview = document.querySelector('#spell-catalog-overview');
@@ -686,6 +687,24 @@ function setupSpells(db, character) {
     }
   }
   const searchKey = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('cs');
+  function recommendationFilter() {
+    const { level, class_code: classCode, race_code: race, subrace_code: subrace } = character;
+    if (level !== 1) return null;
+    const subraceChoices = SUBRACES.get(race);
+    const matchingSubrace = subraceChoices?.has(subrace) ? subrace : null;
+    const knownRace = RACES.has(race) && (!subraceChoices || matchingSubrace);
+    if (!CLASSES.has(classCode) && !knownRace) return null;
+
+    return spell => {
+      if (spell.level < 0 || spell.level > 1) return false;
+      const { classes, races, subraces } = spell.sources ?? {};
+      const fromClass = (classCode === 'wizard' || classCode === 'druid') && classes?.includes(classCode);
+      const fromRace = RACES.has(race) && races?.includes(race);
+      const fromSubrace = matchingSubrace && subraces?.includes(matchingSubrace);
+      const highElfCantrip = matchingSubrace === 'high_elf' && spell.level === 0 && classes?.includes('wizard');
+      return fromClass || fromRace || fromSubrace || highElfCantrip;
+    };
+  }
   function showCatalogDetail(spell, opener) {
     const rulesOnly = Boolean(catalogVisit?.rulesOpener);
     selectedCatalogSpell = rulesOnly ? null : spell;
@@ -706,8 +725,16 @@ function setupSpells(db, character) {
     catalogList.replaceChildren();
     if (!catalogSpells) return;
     const query = searchKey(catalogSearch.value.trim());
-    const matches = catalogSpells.filter(spell => searchKey(`${spell.english_name} ${spell.czech_name}`).includes(query));
-    if (!matches.length) { catalogStatus.textContent = 'Žádná kouzla nenalezena'; return; }
+    const recommend = !query && catalogView.value === 'recommended' ? recommendationFilter() : null;
+    const matches = catalogSpells.filter(spell => recommend
+      ? recommend(spell)
+      : searchKey(`${spell.english_name} ${spell.czech_name}`).includes(query));
+    if (!matches.length) {
+      catalogStatus.textContent = recommend
+        ? 'Pro tuto postavu zatím nemáme doporučená kouzla. Vyber „Všechna kouzla“.'
+        : 'Žádná kouzla nenalezena';
+      return;
+    }
     catalogStatus.textContent = '';
     for (const spell of matches) {
       const item = document.createElement('li');
@@ -842,6 +869,7 @@ function setupSpells(db, character) {
     if (readOnly) return;
     if (catalogDialog.open || formDialog.open) return;
     catalogSearch.value = '';
+    catalogView.value = recommendationFilter() ? 'recommended' : 'all';
     catalogStatus.textContent = 'Načítám katalog…';
     catalogList.replaceChildren();
     const visit = openSpellDialog();
@@ -854,6 +882,7 @@ function setupSpells(db, character) {
     }
   });
   catalogSearch.addEventListener('input', renderCatalog);
+  catalogView.addEventListener('change', renderCatalog);
   function showCatalogOverview() {
     catalogDetail.hidden = true;
     catalogOverview.hidden = false;

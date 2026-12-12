@@ -199,7 +199,12 @@
               <button id="spell-catalog-close" type="button">Zavřít</button>
               <p id="spell-rules-status" role="status" hidden></p>
               <div id="spell-catalog-overview">
-              <label for="spell-catalog-search">Hledat kouzlo</label>
+              <label for="spell-catalog-view">Zobrazit</label>
+              <select id="spell-catalog-view">
+                <option value="recommended">Doporučená</option>
+                <option value="all">Všechna kouzla</option>
+              </select>
+              <label for="spell-catalog-search">Hledat v celém katalogu</label>
               <input id="spell-catalog-search" type="search" autocomplete="off" placeholder="Anglický nebo český název">
               <p id="spell-catalog-status" role="status" aria-live="polite"></p>
               <ul id="spell-catalog-list" class="spell-catalog-list"></ul>

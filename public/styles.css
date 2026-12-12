@@ -1051,7 +1051,7 @@
 :where(.character-page) #spell-add-open[hidden] { display: none; }
 .spell-catalog-dialog { box-sizing: border-box; width: min(34rem, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
 :where(.character-page) .spell-catalog-dialog label { display: block; margin: 12px 0 4px; }
-:where(.character-page) .spell-catalog-dialog input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px; font: inherit; color: var(--text); background: #fffdf7; border: 1px solid var(--gold); border-radius: 3px; }
+:where(.character-page) .spell-catalog-dialog :is(input, select) { box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px; font: inherit; color: var(--text); background: #fffdf7; border: 1px solid var(--gold); border-radius: 3px; }
 :where(.character-page) .spell-catalog-dialog #spell-catalog-status:empty { display: none; }
 :where(.character-page) .spell-catalog-list { list-style: none; margin: 12px 0; padding: 0; }
 :where(.character-page) .spell-catalog-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--gold); overflow-wrap: anywhere; }

@@ -33,7 +33,7 @@ async function page(query, row = base, error = null, leader = false, authorized 
   const elements = Object.fromEntries(['home-link', 'load-status', 'student-card', 'character-name', 'character-race', 'subrace-field', 'character-subrace',
     'skills', 'skills-count', 'skills-expertise-count', 'character-skills', 'skills-status', 'skills-retry', 'features', 'character-features', 'features-form', 'features-form-title', 'feature-name', 'feature-note', 'feature-reminder', 'feature-reminder-count', 'feature-counter-enabled', 'feature-counter-max', 'feature-save', 'feature-cancel', 'feature-error', 'features-status', 'student-pages', 'tab-card', 'tab-spells', 'tab-inventory', 'tab-notes', 'panel-card', 'panel-spells', 'panel-inventory', 'panel-notes', 'spells', 'spell-slots', 'spell-slot-restore', 'spell-slot-adjustments', 'spell-slot-settings', 'spell-slot-settings-rows', 'spell-slot-settings-error', 'spell-slot-settings-close', 'spell-slot-adjustment-save', 'spell-slot-adjustment-reset', 'spell-slot-error', 'spell-slot-status', 'character-spells', 'spells-form', 'spells-form-title', 'spell-english-name', 'spell-czech-name', 'spell-level', 'spell-note', 'spell-save', 'spell-cancel', 'spells-error', 'spells-status', 'game-link', 'game-navigation-status',
     'spell-slot-info', 'spell-add-open', 'spell-catalog-dialog', 'spell-catalog-search', 'spell-catalog-list', 'spell-catalog-status', 'spell-catalog-close', 'spell-catalog-manual', 'spell-form-dialog', 'spell-form-close', 'story-background', 'story-background-toggle', 'story-background-info', 'story-background-dialog', 'story-background-dialog-close', 'character-story-background', 'edit-story-background', 'story-background-status', 'error-story-background', 'story-background-hint', 'story-background-count',
-    'spell-catalog-overview', 'spell-catalog-title', 'spell-rules-status', 'spell-catalog-detail', 'spell-catalog-detail-title', 'spell-catalog-detail-content', 'spell-catalog-back', 'spell-components-help', 'spell-catalog-add', 'spell-catalog-add-status',
+    'spell-catalog-overview', 'spell-catalog-view', 'spell-catalog-title', 'spell-rules-status', 'spell-catalog-detail', 'spell-catalog-detail-title', 'spell-catalog-detail-content', 'spell-catalog-back', 'spell-components-help', 'spell-catalog-add', 'spell-catalog-add-status',
     'notes-hint', 'notes-count', 'notes-help',
     'notes', 'notes-toggle', 'character-notes', 'edit-notes', 'notes-status', 'error-notes',
     'inventory', 'inventory-items-list', 'inventory-items-status', 'inventory-item-add', 'inventory-item-dialog',
@@ -160,7 +160,7 @@ async function page(query, row = base, error = null, leader = false, authorized 
     async fetch(path) {
       assert.equal(path, './spell-catalog.json');
       if (control.catalogError) throw control.catalogError;
-      return { ok: true, async json() { return JSON.parse(readFileSync(resolve(__dirname, '../public/spell-catalog.json'), 'utf8')); } };
+      return { ok: true, async json() { return control.catalog ?? JSON.parse(readFileSync(resolve(__dirname, '../public/spell-catalog.json'), 'utf8')); } };
     },
     setTimeout(callback, ms) { const id = ++timerId; timers.set(id, { callback, at: now + ms }); return id; },
     clearTimeout(id) { timers.delete(id); },
@@ -1850,6 +1850,7 @@ async function page(query, row = base, error = null, leader = false, authorized 
   assert.equal(spellEls['character-spells'].textContent, 'Zatím nemáš zapsaná žádná kouzla.');
   await spellEls['spell-add-open'].handlers.click();
   assert.equal(spellEls['spell-catalog-dialog'].open, true);
+  assert.equal(spellEls['spell-catalog-view'].value, 'all');
   assert.match(spellEls['spell-catalog-list'].children[0].textContent, /Magic Missile \(Magická střela\).*1\. úroveň/);
   for (const query of ['magic', 'magická', 'magicka']) {
     spellEls['spell-catalog-search'].value = query;
@@ -1863,6 +1864,54 @@ async function page(query, row = base, error = null, leader = false, authorized 
   assert.equal(spellEls['spell-catalog-detail-title'].textContent, 'Magic Missile (Magická střela)');
   assert.equal(spellEls['spell-catalog-detail-title'].focused, true);
   const catalogSpell = JSON.parse(readFileSync(resolve(__dirname, '../public/spell-catalog.json'), 'utf8')).spells[0];
+  const catalogLabels = elements => elements['spell-catalog-list'].children.map(item => item.children[0].children[0].textContent);
+  const wizardCatalog = await page(`?character_id=${id}`, { ...base, class_code: 'wizard', level: 1 });
+  await wizardCatalog.elements['spell-add-open'].handlers.click();
+  assert.equal(wizardCatalog.elements['spell-catalog-view'].value, 'recommended');
+  assert.deepEqual(catalogLabels(wizardCatalog.elements), ['Magic Missile (Magická střela)']);
+  const druidCatalog = await page(`?character_id=${id}`, { ...base, class_code: 'druid', level: 1 });
+  const dc = druidCatalog.elements;
+  await dc['spell-add-open'].handlers.click();
+  assert.match(dc['spell-catalog-status'].textContent, /zatím nemáme doporučená kouzla/);
+  dc['spell-catalog-search'].value = 'MAGICKA';
+  dc['spell-catalog-search'].handlers.input();
+  assert.deepEqual(catalogLabels(dc), ['Magic Missile (Magická střela)']);
+  dc['spell-catalog-search'].value = '';
+  dc['spell-catalog-search'].handlers.input();
+  assert.deepEqual(catalogLabels(dc), []);
+  dc['spell-catalog-view'].value = 'all';
+  dc['spell-catalog-view'].handlers.change();
+  assert.deepEqual(catalogLabels(dc), ['Magic Missile (Magická střela)']);
+  assert.equal(druidCatalog.writes.length, 0);
+
+  const testSpell = (id, english_name, czech_name, level, sources) => ({ id, english_name, czech_name, level, sources });
+  const testSpells = [
+    catalogSpell,
+    testSpell('thaumaturgy', 'Thaumaturgy', 'Divotvorba', 0, { races: ['tiefling'] }),
+    testSpell('dancing-lights', 'Dancing Lights', 'Tančící světla', 0, { classes: ['wizard'], subraces: ['drow'] }),
+    testSpell('minor-illusion', 'Minor Illusion', 'Drobná iluze', 0, { classes: ['wizard'], subraces: ['forest_gnome'] }),
+    testSpell('guidance', 'Guidance', 'Vedení', 0, { classes: ['druid'] }),
+    testSpell('higher-spell', 'Higher Spell', 'Vyšší kouzlo', 2, { classes: ['wizard'], races: ['tiefling'] }),
+  ];
+  for (const [profile, expected] of [
+    [{ class_code: 'fighter', race_code: 'tiefling' }, [1]],
+    [{ race_code: 'elf', subrace_code: 'drow' }, [2]],
+    [{ race_code: 'gnome', subrace_code: 'forest_gnome' }, [3]],
+    [{ class_code: 'fighter', race_code: 'elf', subrace_code: 'high_elf' }, [2, 3]],
+    [{ class_code: 'druid', race_code: 'tiefling' }, [1, 4]],
+    [{ class_code: 'wizard' }, [0, 2, 3]],
+    [{ class_code: 'fighter', race_code: 'gnome', subrace_code: 'drow' }, []],
+    [{ class_code: 'wizard', level: 2 }, [0, 1, 2, 3, 4, 5]],
+  ]) {
+    const view = await page(`?character_id=${id}`, { ...base, level: 1, ...profile });
+    view.control.catalog = { spells: testSpells };
+    await view.elements['spell-add-open'].handlers.click();
+    assert.deepEqual(catalogLabels(view.elements), expected.map(index => {
+      const { english_name, czech_name } = testSpells[index];
+      return `${english_name} (${czech_name})`;
+    }), JSON.stringify(profile));
+    assert.equal(view.writes.length, 0);
+  }
   const detailText = spellEls['spell-catalog-detail-content'].textContent;
   for (const key of ['short_effect_cs', 'casting_time_cs', 'range_cs', 'duration_cs', 'resolution_cs', 'description_cs', 'higher_levels_cs']) {
     assert.ok(detailText.includes(catalogSpell[key]), key);
