@@ -178,7 +178,7 @@
       </div>
       <div id="panel-spells" role="tabpanel" aria-labelledby="tab-spells" tabindex="0" hidden>
         <section id="spells" class="card" aria-labelledby="spells-title" hidden>
-          <header class="card-header"><h2 id="spells-title">Kouzla <span class="term-english">(Spells)</span></h2><div class="spell-header-actions"><button id="spell-slot-info" type="button" aria-haspopup="dialog" aria-controls="study-guide" aria-label="Nápověda ke kouzelným pozicím" title="Nápověda ke kouzelným pozicím"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg></button><button id="spell-slot-settings" type="button" aria-haspopup="dialog" aria-label="Nastavit počet spell slotů" title="Nastavit počet spell slotů"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 14 4l.8 2 1.8 1 2.1-.5 1.4 1.4-.5 2.1.9 1.8 2 .8v2l-2 .8-.9 1.8.5 2.1-1.4 1.4-2.1-.5-1.8.9-.8 2h-2l-.8-2-1.8-.9-2.1.5-1.4-1.4.5-2.1-.9-1.8-2-.8v-2l2-.8.9-1.8-.5-2.1 1.4-1.4 2.1.5 1.8-1z"/><circle cx="13" cy="14" r="3"/></svg></button><button id="spell-add-open" type="button" aria-haspopup="dialog" aria-controls="spell-form-dialog">+ Přidat kouzlo</button></div></header>
+          <header class="card-header"><h2 id="spells-title">Kouzla <span class="term-english">(Spells)</span></h2><div class="spell-header-actions"><button id="spell-slot-info" type="button" aria-haspopup="dialog" aria-controls="study-guide" aria-label="Nápověda ke kouzelným pozicím" title="Nápověda ke kouzelným pozicím"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg></button><button id="spell-slot-settings" type="button" aria-haspopup="dialog" aria-label="Nastavit počet spell slotů" title="Nastavit počet spell slotů"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 14 4l.8 2 1.8 1 2.1-.5 1.4 1.4-.5 2.1.9 1.8 2 .8v2l-2 .8-.9 1.8.5 2.1-1.4 1.4-2.1-.5-1.8.9-.8 2h-2l-.8-2-1.8-.9-2.1.5-1.4-1.4.5-2.1-.9-1.8-2-.8v-2l2-.8.9-1.8-.5-2.1 1.4-1.4 2.1.5 1.8-1z"/><circle cx="13" cy="14" r="3"/></svg></button><button id="spell-add-open" type="button" aria-haspopup="dialog" aria-controls="spell-catalog-dialog">+ Přidat kouzlo</button></div></header>
           <div class="card-content">
               <dialog id="spell-slot-adjustments" class="spell-slot-adjustments" aria-labelledby="spell-slot-settings-title">
                 <h3 id="spell-slot-settings-title">Nastavit počet spell slotů</h3>
@@ -194,6 +194,15 @@
               <p id="spell-slot-error" class="field-error" role="status"></p>
               <p id="spell-slot-status" class="spell-slot-status" role="status" aria-live="polite"></p>
             <div id="character-spells" class="spells-list"></div>
+            <dialog id="spell-catalog-dialog" class="spell-slot-adjustments spell-catalog-dialog" aria-labelledby="spell-catalog-title">
+              <h3 id="spell-catalog-title">Katalog kouzel</h3>
+              <button id="spell-catalog-close" type="button">Zavřít</button>
+              <label for="spell-catalog-search">Hledat kouzlo</label>
+              <input id="spell-catalog-search" type="search" autocomplete="off" placeholder="Anglický nebo český název">
+              <p id="spell-catalog-status" role="status" aria-live="polite"></p>
+              <ul id="spell-catalog-list" class="spell-catalog-list"></ul>
+              <button id="spell-catalog-manual" type="button">Zadat vlastní kouzlo</button>
+            </dialog>
             <dialog id="spell-form-dialog" class="spell-slot-adjustments spell-form-dialog" aria-labelledby="spells-form-title">
               <button id="spell-form-close" class="spell-form-close" type="button" aria-label="Zavřít formulář">×</button>
               <form id="spells-form" class="spells-form" novalidate>

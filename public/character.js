@@ -614,6 +614,10 @@ function setupSpells(db, character) {
   const save = document.querySelector('#spell-save');
   const cancel = document.querySelector('#spell-cancel');
   const addOpen = document.querySelector('#spell-add-open');
+  const catalogDialog = document.querySelector('#spell-catalog-dialog');
+  const catalogSearch = document.querySelector('#spell-catalog-search');
+  const catalogList = document.querySelector('#spell-catalog-list');
+  const catalogStatus = document.querySelector('#spell-catalog-status');
   const formDialog = document.querySelector('#spell-form-dialog');
   const formClose = document.querySelector('#spell-form-close');
   const error = document.querySelector('#spells-error');
@@ -629,6 +633,25 @@ function setupSpells(db, character) {
     }
   });
   const spells = () => Array.isArray(character.spells) ? character.spells : [];
+  let catalogSpells = null;
+  const searchKey = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('cs');
+  function renderCatalog() {
+    catalogList.replaceChildren();
+    if (!catalogSpells) return;
+    const query = searchKey(catalogSearch.value.trim());
+    const matches = catalogSpells.filter(spell => searchKey(`${spell.english_name} ${spell.czech_name}`).includes(query));
+    if (!matches.length) { catalogStatus.textContent = 'Žádná kouzla nenalezena'; return; }
+    catalogStatus.textContent = '';
+    for (const spell of matches) {
+      const item = document.createElement('li');
+      const name = document.createElement('strong');
+      const levelLabel = document.createElement('span');
+      name.textContent = `${spell.english_name} (${spell.czech_name})`;
+      levelLabel.textContent = spell.level === 0 ? 'Trik' : `${spell.level}. úroveň`;
+      item.append(name, levelLabel);
+      catalogList.append(item);
+    }
+  }
   function reset() {
     editingIndex = null;
     form.reset();
@@ -719,7 +742,32 @@ function setupSpells(db, character) {
     if (await persist(next)) formDialog.close();
   });
   cancel.addEventListener('click', () => { reset(); formDialog.close(); });
-  addOpen.addEventListener('click', () => {
+  addOpen.addEventListener('click', async () => {
+    if (readOnly) return;
+    catalogSearch.value = '';
+    catalogStatus.textContent = 'Načítám katalog…';
+    catalogList.replaceChildren();
+    catalogDialog.showModal();
+    catalogSearch.focus();
+    if (catalogSpells) { renderCatalog(); return; }
+    try {
+      const response = await fetch('./spell-catalog.json');
+      if (!response.ok) throw new Error('Catalog unavailable');
+      const catalog = await response.json();
+      if (!Array.isArray(catalog.spells) || !catalog.spells.every(spell =>
+        typeof spell.english_name === 'string' && typeof spell.czech_name === 'string' && Number.isInteger(spell.level))) {
+        throw new Error('Invalid catalog');
+      }
+      catalogSpells = catalog.spells;
+      if (catalogDialog.open) renderCatalog();
+    } catch {
+      if (catalogDialog.open) catalogStatus.textContent = 'Katalog se nepodařilo načíst. Vlastní kouzlo můžeš zadat ručně.';
+    }
+  });
+  catalogSearch.addEventListener('input', renderCatalog);
+  document.querySelector('#spell-catalog-close').addEventListener('click', () => catalogDialog.close());
+  document.querySelector('#spell-catalog-manual').addEventListener('click', () => {
+    catalogDialog.close();
     reset(); status.textContent = ''; formDialog.showModal(); english.focus();
   });
   formClose.addEventListener('click', () => formDialog.close());
