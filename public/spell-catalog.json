@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "spells": [
+    {
+      "id": "magic-missile",
+      "english_name": "Magic Missile",
+      "czech_name": "Magická střela",
+      "level": 1,
+      "school": {
+        "english_name": "Evocation",
+        "czech_name": "Zaklínání"
+      },
+      "sources": {
+        "classes": ["wizard", "sorcerer"],
+        "races": []
+      },
+      "casting_time_cs": "1 akce",
+      "range_cs": "120 ft",
+      "resolution_cs": "Bez hodu",
+      "duration_cs": "Okamžité",
+      "components": {
+        "verbal": true,
+        "somatic": true,
+        "material_cs": null
+      },
+      "concentration": false,
+      "ritual": false,
+      "short_effect_cs": "Vytvoříš 3 magické střely. Každá automaticky zasáhne a způsobí 1k4 + 1 silového zranění.",
+      "description_cs": "Každou střelu můžeš zaměřit na tvora, kterého vidíš v dosahu. Všechny můžeš zaměřit na jediného tvora nebo je rozdělit mezi více tvorů. Střely zasáhnou současně.",
+      "higher_levels_cs": "Za každou úroveň použitého slotu nad 1. úrovní vytvoříš jednu další střelu."
+    }
+  ]
+}
