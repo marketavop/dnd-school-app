@@ -1031,6 +1031,8 @@
 :where(.character-page) .spell-entry-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
 :where(.character-page) .spell-entry h3 { flex: 1 1 auto; min-width: 0; margin: 0; color: var(--accent); font-family: var(--font-academy-display); font-size: 18px; overflow-wrap: anywhere; }
 :where(.character-page) .spell-entry p { margin: 4px 0 0; }
+:where(.character-page) .spell-entry .spell-rules-button { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; max-width: 100%; height: auto; min-height: 36px; margin-top: 4px; padding: 4px 8px; color: var(--accent); background: transparent; border-color: var(--gold); font: 600 13px/1.3 var(--font-practical); }
+:where(.character-page) .spell-rules-button svg { flex: 0 0 16px; }
 :where(.character-page) .spell-entry .spell-note-preview { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 :where(.character-page) .spell-entry .spell-note-preview.is-expanded { display: block; overflow: visible; }
 :where(.character-page) .spell-entry .spell-note-toggle { min-height: 36px; margin-top: 2px; padding: 4px 0; color: var(--accent); font: 600 13px/1.3 var(--font-practical); text-decoration: underline; background: transparent; border: 0; cursor: pointer; }

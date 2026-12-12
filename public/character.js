@@ -626,9 +626,12 @@ function setupSpells(db, character) {
   const catalogAddStatus = document.querySelector('#spell-catalog-add-status');
   const catalogBack = document.querySelector('#spell-catalog-back');
   const catalogClose = document.querySelector('#spell-catalog-close');
+  const catalogTitle = document.querySelector('#spell-catalog-title');
+  const rulesStatus = document.querySelector('#spell-rules-status');
   const componentsHelp = document.querySelector('#spell-components-help');
   const componentsLabel = document.querySelector('#spell-components-label');
   let catalogReturnTarget = null;
+  let catalogVisit = null;
   let selectedCatalogSpell = null;
   let addingCatalogSpell = false;
   const formDialog = document.querySelector('#spell-form-dialog');
@@ -649,10 +652,64 @@ function setupSpells(db, character) {
   const spellLimit = 100;
   const hasCatalogSpell = id => spells().some(spell => spell.catalog_id === id);
   let catalogSpells = null;
+  let catalogLoad = null;
+  function loadSpellCatalog() {
+    if (catalogSpells) return Promise.resolve(catalogSpells);
+    if (!catalogLoad) {
+      catalogLoad = (async () => {
+        const response = await fetch('./spell-catalog.json');
+        if (!response.ok) throw new Error('Catalog unavailable');
+        const catalog = await response.json();
+        if (!Array.isArray(catalog.spells) || !catalog.spells.every(spell =>
+          spell && typeof spell.id === 'string' && spell.id.length <= 100 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(spell.id)
+          && typeof spell.english_name === 'string' && typeof spell.czech_name === 'string' && Number.isInteger(spell.level))) {
+          throw new Error('Invalid catalog');
+        }
+        catalogSpells = catalog.spells;
+        return catalogSpells;
+      })().finally(() => { catalogLoad = null; });
+    }
+    return catalogLoad;
+  }
+  function openSpellDialog(rulesOpener = null) {
+    catalogVisit = { rulesOpener };
+    const fromList = Boolean(rulesOpener);
+    catalogTitle.textContent = fromList ? 'Pravidla kouzla' : 'Katalog kouzel';
+    catalogBack.hidden = fromList;
+    catalogOverview.hidden = fromList;
+    catalogDetail.hidden = true;
+    rulesStatus.hidden = !fromList;
+    rulesStatus.textContent = fromList ? 'Načítám pravidla kouzla…' : '';
+    selectedCatalogSpell = null;
+    catalogDialog.showModal();
+    catalogDialog.scrollTop = 0;
+    (fromList ? catalogClose : catalogSearch).focus();
+    return catalogVisit;
+  }
+  async function openSpellRules(id, opener) {
+    if (catalogDialog.open || formDialog.open) return;
+    const visit = openSpellDialog(opener);
+    try {
+      const entries = await loadSpellCatalog();
+      if (!catalogDialog.open || catalogVisit !== visit) return;
+      const entry = entries.find(spell => spell.id === id);
+      if (!entry) {
+        rulesStatus.textContent = 'Pravidla tohoto kouzla v katalogu chybí.';
+        return;
+      }
+      rulesStatus.hidden = true;
+      showCatalogDetail(entry, opener);
+    } catch {
+      if (catalogDialog.open && catalogVisit === visit) {
+        rulesStatus.textContent = 'Pravidla se nepodařilo načíst. Zkus to později.';
+      }
+    }
+  }
   const searchKey = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('cs');
   function showCatalogDetail(spell, opener) {
-    selectedCatalogSpell = spell;
-    catalogAdd.hidden = readOnly;
+    const rulesOnly = Boolean(catalogVisit?.rulesOpener);
+    selectedCatalogSpell = rulesOnly ? null : spell;
+    catalogAdd.hidden = readOnly || rulesOnly;
     catalogAddStatus.hidden = true;
     catalogAddStatus.textContent = '';
     const alreadyAdded = hasCatalogSpell(spell.id);
@@ -743,6 +800,16 @@ function setupSpells(db, character) {
       const headingRow = document.createElement('div'); headingRow.className = 'spell-entry-heading';
       headingRow.append(heading);
       item.append(headingRow, spellLevel);
+      if (spell.catalog_id) {
+        const rules = document.createElement('button');
+        rules.type = 'button';
+        rules.className = 'spell-rules-button';
+        rules.setAttribute('aria-haspopup', 'dialog');
+        rules.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v14M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Z"/></svg>';
+        rules.append(document.createTextNode('Pravidla'));
+        rules.addEventListener('click', () => openSpellRules(spell.catalog_id, rules));
+        item.append(rules);
+      }
       if (spell.note) {
         const paragraph = document.createElement('p');
         paragraph.className = 'spell-note-preview';
@@ -829,27 +896,17 @@ function setupSpells(db, character) {
   cancel.addEventListener('click', () => { reset(); formDialog.close(); });
   addOpen.addEventListener('click', async () => {
     if (readOnly) return;
-    catalogOverview.hidden = false;
-    catalogDetail.hidden = true;
+    if (catalogDialog.open || formDialog.open) return;
     catalogSearch.value = '';
     catalogStatus.textContent = 'Načítám katalog…';
     catalogList.replaceChildren();
-    catalogDialog.showModal();
-    catalogSearch.focus();
+    const visit = openSpellDialog();
     if (catalogSpells) { renderCatalog(); return; }
     try {
-      const response = await fetch('./spell-catalog.json');
-      if (!response.ok) throw new Error('Catalog unavailable');
-      const catalog = await response.json();
-      if (!Array.isArray(catalog.spells) || !catalog.spells.every(spell =>
-        spell && typeof spell.id === 'string' && spell.id.length <= 100 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(spell.id)
-        && typeof spell.english_name === 'string' && typeof spell.czech_name === 'string' && Number.isInteger(spell.level))) {
-        throw new Error('Invalid catalog');
-      }
-      catalogSpells = catalog.spells;
-      if (catalogDialog.open) renderCatalog();
+      await loadSpellCatalog();
+      if (catalogDialog.open && catalogVisit === visit) renderCatalog();
     } catch {
-      if (catalogDialog.open) catalogStatus.textContent = 'Katalog se nepodařilo načíst. Vlastní kouzlo můžeš zadat ručně.';
+      if (catalogDialog.open && catalogVisit === visit) catalogStatus.textContent = 'Katalog se nepodařilo načíst. Vlastní kouzlo můžeš zadat ručně.';
     }
   });
   catalogSearch.addEventListener('input', renderCatalog);
@@ -859,8 +916,18 @@ function setupSpells(db, character) {
     catalogDialog.scrollTop = 0;
     (catalogReturnTarget ?? catalogSearch).focus();
   }
-  catalogBack.addEventListener('click', showCatalogOverview);
+  catalogBack.addEventListener('click', () => {
+    if (!catalogVisit?.rulesOpener) showCatalogOverview();
+  });
   catalogClose.addEventListener('click', () => catalogDialog.close());
+  catalogDialog.addEventListener('close', () => {
+    if (catalogDialog.open) return;
+    const opener = catalogVisit?.rulesOpener;
+    catalogVisit = null;
+    if (opener) {
+      (opener.isConnected === false ? document.querySelector('#tab-spells') : opener).focus();
+    }
+  });
   catalogDialog.addEventListener('cancel', event => {
     if (addingCatalogSpell) event.preventDefault();
   });
