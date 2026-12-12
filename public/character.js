@@ -622,9 +622,15 @@ function setupSpells(db, character) {
   const catalogDetail = document.querySelector('#spell-catalog-detail');
   const catalogDetailTitle = document.querySelector('#spell-catalog-detail-title');
   const catalogDetailContent = document.querySelector('#spell-catalog-detail-content');
+  const catalogAdd = document.querySelector('#spell-catalog-add');
+  const catalogAddStatus = document.querySelector('#spell-catalog-add-status');
+  const catalogBack = document.querySelector('#spell-catalog-back');
+  const catalogClose = document.querySelector('#spell-catalog-close');
   const componentsHelp = document.querySelector('#spell-components-help');
   const componentsLabel = document.querySelector('#spell-components-label');
   let catalogReturnTarget = null;
+  let selectedCatalogSpell = null;
+  let addingCatalogSpell = false;
   const formDialog = document.querySelector('#spell-form-dialog');
   const formClose = document.querySelector('#spell-form-close');
   const error = document.querySelector('#spells-error');
@@ -640,9 +646,18 @@ function setupSpells(db, character) {
     }
   });
   const spells = () => Array.isArray(character.spells) ? character.spells : [];
+  const spellLimit = 100;
+  const hasCatalogSpell = id => spells().some(spell => spell.catalog_id === id);
   let catalogSpells = null;
   const searchKey = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('cs');
   function showCatalogDetail(spell, opener) {
+    selectedCatalogSpell = spell;
+    catalogAdd.hidden = readOnly;
+    catalogAddStatus.hidden = true;
+    catalogAddStatus.textContent = '';
+    const alreadyAdded = hasCatalogSpell(spell.id);
+    catalogAdd.disabled = alreadyAdded;
+    catalogAdd.textContent = alreadyAdded ? 'Již přidáno' : 'Přidat do mých kouzel';
     catalogReturnTarget = opener;
     catalogOverview.hidden = true;
     catalogDetail.hidden = false;
@@ -750,20 +765,23 @@ function setupSpells(db, character) {
       }
       if (!readOnly) {
         const actions = document.createElement('div'); actions.className = 'spell-actions';
-        const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'spell-icon-button';
-        edit.setAttribute('aria-label', 'Upravit kouzlo'); edit.title = 'Upravit kouzlo';
-        edit.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15z"/></svg>';
-        edit.addEventListener('click', () => {
-          editingIndex = index;
-          english.value = spell.english_name; czech.value = spell.czech_name; level.value = String(spell.level); note.value = spell.note;
-          title.textContent = 'Upravit kouzlo'; save.textContent = 'Uložit změny'; cancel.hidden = false; error.textContent = '';
-          formDialog.showModal(); english.focus();
-        });
+        if (!spell.catalog_id) {
+          const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'spell-icon-button';
+          edit.setAttribute('aria-label', 'Upravit kouzlo'); edit.title = 'Upravit kouzlo';
+          edit.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15z"/></svg>';
+          edit.addEventListener('click', () => {
+            editingIndex = index;
+            english.value = spell.english_name; czech.value = spell.czech_name; level.value = String(spell.level); note.value = spell.note;
+            title.textContent = 'Upravit kouzlo'; save.textContent = 'Uložit změny'; cancel.hidden = false; error.textContent = '';
+            formDialog.showModal(); english.focus();
+          });
+          actions.append(edit);
+        }
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'spell-icon-button spell-icon-delete';
         remove.setAttribute('aria-label', 'Odstranit kouzlo'); remove.title = 'Odstranit kouzlo';
         remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>';
         remove.addEventListener('click', async () => { await persist(spells().filter((_, itemIndex) => itemIndex !== index)); });
-        actions.append(edit, remove); headingRow.append(actions);
+        actions.append(remove); headingRow.append(actions);
       }
       if (!grouped.has(spell.level)) grouped.set(spell.level, []);
       grouped.get(spell.level).push(item);
@@ -779,7 +797,7 @@ function setupSpells(db, character) {
       && Number.isInteger(spell.level) && spell.level >= 0 && spell.level <= 9 && spell.note.length <= 2000;
   }
   async function persist(next) {
-    if (busy) return false;
+    if (readOnly || busy) return false;
     busy = true; save.disabled = cancel.disabled = true; status.textContent = 'Ukládám…'; error.textContent = '';
     try {
       const updated = await updateCharacterField(db, character.id, 'spells', next, playerSessionToken);
@@ -791,7 +809,9 @@ function setupSpells(db, character) {
     } finally { busy = false; save.disabled = cancel.disabled = false; }
   }
   form.addEventListener('submit', async event => {
-    event.preventDefault(); const spell = candidate();
+    event.preventDefault();
+    if (readOnly || (editingIndex !== null && spells()[editingIndex]?.catalog_id)) return;
+    const spell = candidate();
     if (!valid(spell)) { error.textContent = 'Vyplň oba názvy a zvol úroveň 0 až 9.'; return; }
     const next = [...spells()];
     if (editingIndex === null) next.push(spell); else next[editingIndex] = spell;
@@ -813,7 +833,8 @@ function setupSpells(db, character) {
       if (!response.ok) throw new Error('Catalog unavailable');
       const catalog = await response.json();
       if (!Array.isArray(catalog.spells) || !catalog.spells.every(spell =>
-        typeof spell.english_name === 'string' && typeof spell.czech_name === 'string' && Number.isInteger(spell.level))) {
+        spell && typeof spell.id === 'string' && spell.id.length <= 100 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(spell.id)
+        && typeof spell.english_name === 'string' && typeof spell.czech_name === 'string' && Number.isInteger(spell.level))) {
         throw new Error('Invalid catalog');
       }
       catalogSpells = catalog.spells;
@@ -823,13 +844,48 @@ function setupSpells(db, character) {
     }
   });
   catalogSearch.addEventListener('input', renderCatalog);
-  document.querySelector('#spell-catalog-back').addEventListener('click', () => {
+  function showCatalogOverview() {
     catalogDetail.hidden = true;
     catalogOverview.hidden = false;
     catalogDialog.scrollTop = 0;
     (catalogReturnTarget ?? catalogSearch).focus();
+  }
+  catalogBack.addEventListener('click', showCatalogOverview);
+  catalogClose.addEventListener('click', () => catalogDialog.close());
+  catalogDialog.addEventListener('cancel', event => {
+    if (addingCatalogSpell) event.preventDefault();
   });
-  document.querySelector('#spell-catalog-close').addEventListener('click', () => catalogDialog.close());
+  catalogAdd.addEventListener('click', async () => {
+    if (readOnly || busy || !catalogDialog.open || catalogDetail.hidden || !selectedCatalogSpell) return;
+    const { id, english_name, czech_name, level } = selectedCatalogSpell;
+    if (hasCatalogSpell(id)) {
+      catalogAdd.disabled = true;
+      catalogAdd.textContent = 'Již přidáno';
+      return;
+    }
+    if (spells().length >= spellLimit) {
+      catalogAddStatus.hidden = false;
+      catalogAddStatus.textContent = 'Už máš zapsaných 100 kouzel. Nejdřív jedno odstraň.';
+      return;
+    }
+    const next = [...spells(), { english_name, czech_name, level, note: '', catalog_id: id }];
+    addingCatalogSpell = true;
+    catalogAdd.disabled = catalogBack.disabled = catalogClose.disabled = true;
+    catalogAdd.textContent = 'Přidávám…';
+    catalogAddStatus.hidden = true;
+    const saved = await persist(next);
+    addingCatalogSpell = false;
+    catalogAdd.disabled = catalogBack.disabled = catalogClose.disabled = false;
+    if (saved) {
+      showCatalogOverview();
+      catalogStatus.textContent = 'Kouzlo přidáno';
+    } else {
+      catalogAdd.textContent = 'Přidat do mých kouzel';
+      catalogAddStatus.hidden = false;
+      catalogAddStatus.textContent = 'Kouzlo se nepodařilo přidat. Zkus to znovu.';
+      catalogAdd.focus();
+    }
+  });
   document.querySelector('#spell-catalog-manual').addEventListener('click', () => {
     catalogDialog.close();
     reset(); status.textContent = ''; formDialog.showModal(); english.focus();

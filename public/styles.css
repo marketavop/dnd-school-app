@@ -1056,6 +1056,7 @@
 :where(.character-page) .spell-catalog-list li strong { color: var(--accent); }
 :where(.character-page) .spell-catalog-list li span { color: var(--muted); }
 :where(.character-page) .spell-catalog-dialog [hidden] { display: none; }
+:where(.character-page) #spell-catalog-add { height: auto; max-width: 100%; white-space: normal; }
 :where(.character-page) .spell-catalog-list .spell-catalog-open { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; box-sizing: border-box; width: 100%; height: auto; min-height: 44px; line-height: 1.4; text-align: left; white-space: normal; }
 :where(.character-page) .spell-catalog-open > * { min-width: 0; overflow-wrap: anywhere; }
 :where(.character-page) #spell-catalog-detail { min-width: 0; overflow-wrap: anywhere; }
