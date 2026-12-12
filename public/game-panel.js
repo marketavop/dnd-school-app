@@ -3,6 +3,7 @@ import { validFeature, validFeatures, copyFeature, copyFeatures, patchFeature, c
 import { SKILLS, abilityValues, skillValues, validHpDelta, adjustedHp } from './character-rules.js';
 import { gameUser } from './navigation.js';
 import { renderSpellGroups } from './spell-groups.js';
+import { loadSpellCatalog, renderSpellCard, validSpellCatalogId } from './spell-catalog-card.js';
 import { restoreAllSpellSlots, serializeSpellSlotState, spellSlotStateFromRecord } from './spell-slots.js';
 import { inventoryItemDetails, setupInventoryItemForm } from './inventory-items.js';
 
@@ -531,6 +532,49 @@ function setupSpells(db, character) {
   let state = spellSlotStateFromRecord(character);
   let busy = false;
   const spells = Array.isArray(character.spells) ? character.spells : [];
+  const rulesDialog = $('game-spell-rules');
+  const rulesClose = $('game-spell-rules-close');
+  const rulesStatus = $('game-spell-rules-status');
+  const rulesTitle = $('game-spell-rules-title');
+  const rulesContent = $('game-spell-rules-content');
+  let rulesVisit = null;
+  rulesClose.addEventListener('click', () => rulesDialog.close());
+  rulesDialog.addEventListener('close', () => {
+    if (rulesDialog.open || !rulesVisit) return;
+    const { opener } = rulesVisit;
+    const target = opener.isConnected === false ? $(opener.id) ?? $('spells-tab') : opener;
+    rulesVisit = null;
+    target.focus();
+  });
+  async function openRules(id, opener) {
+    if (rulesDialog.open) return;
+    const visit = { opener };
+    rulesVisit = visit;
+    rulesStatus.hidden = false;
+    rulesStatus.textContent = 'Načítám pravidla kouzla…';
+    rulesTitle.hidden = true;
+    rulesContent.replaceChildren();
+    rulesDialog.showModal();
+    rulesDialog.scrollTop = 0;
+    rulesClose.focus();
+    try {
+      const entries = await loadSpellCatalog();
+      if (!rulesDialog.open || rulesVisit !== visit) return;
+      const entry = entries.find(spell => spell.id === id);
+      if (!entry) {
+        rulesStatus.textContent = 'Pravidla tohoto kouzla v katalogu chybí.';
+        return;
+      }
+      renderSpellCard(entry, rulesTitle, rulesContent);
+      rulesStatus.hidden = true;
+      rulesTitle.hidden = false;
+      rulesTitle.focus();
+    } catch {
+      if (rulesDialog.open && rulesVisit === visit) {
+        rulesStatus.textContent = 'Pravidla se nepodařilo načíst. Zkus to později.';
+      }
+    }
+  }
   function render() {
     const grouped = new Map();
     for (const [spellIndex, spell] of spells.entries()) {
@@ -559,6 +603,17 @@ function setupSpells(db, character) {
         item.append(note);
       } else {
         item.append(name);
+      }
+      if (validSpellCatalogId(spell.catalog_id)) {
+        const rules = document.createElement('button');
+        rules.id = `game-spell-rules-${spellIndex}`;
+        rules.className = 'game-spell-rules-button';
+        rules.type = 'button';
+        rules.textContent = 'Pravidla';
+        rules.setAttribute('aria-haspopup', 'dialog');
+        rules.setAttribute('aria-controls', 'game-spell-rules');
+        rules.addEventListener('click', () => openRules(spell.catalog_id, rules));
+        item.append(rules);
       }
       if (!grouped.has(spell.level)) grouped.set(spell.level, []);
       grouped.get(spell.level).push(item);

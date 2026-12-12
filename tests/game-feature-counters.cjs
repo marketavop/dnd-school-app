@@ -18,6 +18,7 @@ function node(tagName = '') {
     append(...items) { this.children.push(...items); },
     replaceChildren(...items) { this.children = items; this.textContent = ''; },
     setAttribute(key, value) { this.attributes[key] = value; },
+    getAttribute(key) { return this.attributes[key]; },
     addEventListener(type, handler) { this.handlers ??= {}; this.handlers[type] = handler; },
     click() { return this.handlers?.click?.(); },
     input(value) { this.value = value; return this.handlers?.input?.(); },
@@ -337,21 +338,69 @@ function harness(initial, { role = 'player', visible = true } = {}) {
   assert.equal(other.character.features[0].reminder, 'Mezitím potvrzeno', 'late HP response cannot replace features');
 
   other.character.spell_slot_state = { slots: [{ maximum: 2, current: 1 }] };
+  other.character.spells = [
+    { english_name: 'Magic Missile', czech_name: 'Magická střela', level: 1, catalog_id: 'magic-missile', note: 'Moje poznámka' },
+    { english_name: 'Light', czech_name: 'Světlo', level: 0, note: 'Ruční kouzlo' },
+    { english_name: 'Missing', czech_name: 'Chybí', level: 1, catalog_id: 'missing-entry' },
+  ];
   const slotWait = deferred();
-  const spellNodes = Object.fromEntries(['game-spells', 'game-spells-restore', 'game-spells-status'].map(id => [id, node()]));
+  const spellNodes = Object.fromEntries([
+    'game-spells', 'game-spells-restore', 'game-spells-status', 'game-spell-rules', 'game-spell-rules-close',
+    'game-spell-rules-title', 'game-spell-rules-content', 'game-spell-rules-status',
+  ].map(id => [id, node()]));
+  const dialog = spellNodes['game-spell-rules'];
+  dialog.open = false;
+  dialog.showModal = () => { dialog.open = true; };
+  dialog.close = () => { dialog.open = false; dialog.handlers.close(); };
+  let catalogOffline = true;
+  let slotWrites = 0;
+  let spellGroups;
   let spellChange;
+  const spellDocument = { activeElement: null, createTextNode: text => ({ textContent: text }) };
+  spellDocument.createElement = tag => Object.assign(node(tag), { document: spellDocument });
+  for (const element of Object.values(spellNodes)) element.document = spellDocument;
   const spellContext = vm.createContext({
-    $: id => spellNodes[id], document: { createElement: node }, character: other.character,
+    $: id => spellNodes[id], document: spellDocument, character: other.character,
+    async fetch(url) {
+      assert.equal(url, './spell-catalog.json');
+      if (catalogOffline) throw new Error('offline');
+      return { ok: true, json: async () => JSON.parse(fs.readFileSync('public/spell-catalog.json', 'utf8')) };
+    },
     gameUser: { session_token: 'session' }, db: {},
     spellSlotStateFromRecord: character => character.spell_slot_state ?? { slots: [{ maximum: 2, current: 1 }] },
     restoreAllSpellSlots: state => state, serializeSpellSlotState: state => state,
-    renderSpellGroups: (list, character, state, groups, options) => { spellChange = options.onChange; },
-    updateCharacterField: async (db, id, field) => { assert.equal(field, 'spell_slot_state'); return slotWait.promise; },
+    renderSpellGroups: (list, character, state, groups, options) => { spellGroups = groups; spellChange = options.onChange; },
+    updateCharacterField: async (db, id, field) => { assert.equal(field, 'spell_slot_state'); slotWrites++; return slotWait.promise; },
   });
   const spellStart = panelSource.indexOf('function setupSpells(');
   const spellEnd = panelSource.indexOf('let openPanel = null;', spellStart);
   assert.ok(spellStart > 0 && spellEnd > spellStart);
-  vm.runInContext(panelSource.slice(spellStart, spellEnd) + '\nsetupSpells(db, character);', spellContext);
+  const cardModule = fs.readFileSync('public/spell-catalog-card.js', 'utf8').replaceAll('export function', 'function');
+  vm.runInContext(cardModule + '\n' + panelSource.slice(spellStart, spellEnd) + '\nsetupSpells(db, character);', spellContext);
+  const [missile, missing] = spellGroups.get(1);
+  const [toggle, note, rules] = missile.children;
+  assert.equal(rules.textContent, 'Pravidla');
+  assert.equal(spellGroups.get(0)[0].children.length, 2);
+  toggle.click();
+  await rules.click();
+  assert.match(spellNodes['game-spell-rules-status'].textContent, /nepodařilo načíst/);
+  spellNodes['game-spell-rules-close'].click();
+  assert.equal(spellDocument.activeElement, rules);
+  catalogOffline = false;
+  await rules.click();
+  assert.equal(spellNodes['game-spell-rules-title'].textContent, 'Magic Missile (Magická střela)');
+  const help = spellNodes['game-spell-rules-content'].children.find(child => child.className === 'spell-components-help');
+  assert.equal(help.children[0].children[0].textContent, 'Složky: V, S');
+  assert.equal(help.children[1].children.length, 3);
+  dialog.close();
+  assert.equal(spellDocument.activeElement, rules);
+  assert.equal(note.hidden, false);
+  assert.equal(note.textContent, 'Moje poznámka');
+  await missing.children.at(-1).click();
+  assert.match(spellNodes['game-spell-rules-status'].textContent, /v katalogu chybí/);
+  dialog.close();
+  assert.equal(other.character.spell_slot_state.slots[0].current, 1);
+  assert.equal(slotWrites, 0);
   const slotPending = spellChange({ slots: [{ maximum: 2, current: 0 }] });
   await other.edit(0).click();
   other.input().input('Ještě novější');

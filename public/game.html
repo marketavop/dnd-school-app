@@ -134,6 +134,7 @@
         </section>
         <section id="spells-panel" role="tabpanel" aria-labelledby="spells-tab" hidden>
           <header class="game-spells-heading">
+            <p id="game-spells-status" role="status"></p>
             <details class="game-spells-info">
               <summary aria-label="Nápověda ke kouzelným pozicím" title="Nápověda ke kouzelným pozicím"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg></summary>
               <div class="game-spells-help-content">
@@ -152,8 +153,14 @@
               <button id="game-spells-restore" type="button" disabled>Obnovit všechny spell sloty</button>
             </details>
           </header>
-          <p id="game-spells-status" role="status"></p>
           <div id="game-spells" class="game-spells"></div>
+          <dialog id="game-spell-rules" class="spell-catalog-dialog" aria-labelledby="game-spell-rules-heading">
+            <h3 id="game-spell-rules-heading">Pravidla kouzla</h3>
+            <button id="game-spell-rules-close" type="button" autofocus>Zavřít</button>
+            <p id="game-spell-rules-status" role="status" hidden></p>
+            <h4 id="game-spell-rules-title" class="spell-card-title" tabindex="-1" hidden></h4>
+            <div id="game-spell-rules-content"></div>
+          </dialog>
         </section>
         <section id="inventory-panel" role="tabpanel" aria-labelledby="inventory-tab" hidden>
           <div class="game-inventory-items-heading">

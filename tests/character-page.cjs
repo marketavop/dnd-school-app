@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const { resolve } = require('node:path');
 const dataSource = readFileSync(resolve(__dirname, '../public/characters.js'), 'utf8').replaceAll('export async', 'async');
 const pageSource = readFileSync(resolve(__dirname, '../public/character.js'), 'utf8')
+  .replace("import { loadSpellCatalog, renderSpellCard } from './spell-catalog-card.js';", readFileSync(resolve(__dirname, '../public/spell-catalog-card.js'), 'utf8').replaceAll('export function', 'function'))
   .replace("import { validFeatures, copyFeatures, patchFeature, createCounter, changeCounterCurrent, restoreCounter, resizeCounter } from './character-features.js';", readFileSync(resolve(__dirname, '../public/character-features.js'), 'utf8').replaceAll('export function', 'function'))
   .replace("import { SKILLS, abilityValues, proficiencyBonus, skillValues, validHpDelta, adjustedHp } from './character-rules.js';", readFileSync(resolve(__dirname, '../public/character-rules.js'), 'utf8').replaceAll('export const', 'const').replaceAll('export function', 'function'))
   .replace("import { automaticSpellSlots, restoreAllSpellSlots, serializeSpellSlotState, setManualCorrection, spellSlotStateFromRecord } from './spell-slots.js';", readFileSync(resolve(__dirname, '../public/spell-slots.js'), 'utf8').replaceAll('export function', 'function'))
@@ -85,9 +86,6 @@ async function page(query, row = base, error = null, leader = false, authorized 
     this.open = false;
     this.handlers.close?.();
   };
-  elements['spell-components-label'] = node('span');
-  elements['spell-components-help'] = node('details');
-  elements['spell-components-help'].append(elements['spell-components-label']);
   elements.features.hidden = true;
   elements.skills.hidden = true;
   for (const key of ['character-skills', 'character-features', 'character-notes', 'character-spells']) elements[key] = node();
@@ -1874,7 +1872,9 @@ async function page(query, row = base, error = null, leader = false, authorized 
   assert.ok(!detailText.includes('Škola magie:'));
   const mechanics = spellEls['spell-catalog-detail-content'].children.find(child => child.className === 'spell-catalog-mechanics');
   assert.equal(mechanics.children.length, 6);
-  assert.equal(spellEls['spell-components-help'].open, false);
+  const componentsHelp = content => content.children.find(child => child.className === 'spell-components-help');
+  assert.equal(componentsHelp(spellEls['spell-catalog-detail-content']).open, false);
+  assert.match(detailText, /V – verbální: musíš pronést magická slova/);
   assert.match(detailText, /Složky: V, S/);
   assert.match(detailText, /Koncentrace: Ne/);
   assert.match(detailText, /Rituál: Ne/);
@@ -2007,7 +2007,7 @@ async function page(query, row = base, error = null, leader = false, authorized 
   assert.equal(reloadedSpellEls['spell-catalog-detail'].hidden, false);
   assert.equal(reloadedSpellEls['spell-catalog-detail-title'].textContent, 'Magic Missile (Magická střela)');
   assert.equal(reloadedSpellEls['spell-catalog-detail-content'].textContent, detailText);
-  assert.equal(reloadedSpellEls['spell-components-help'].open, false);
+  assert.equal(componentsHelp(reloadedSpellEls['spell-catalog-detail-content']).open, false);
   assert.equal(reloadedSpellEls['spell-catalog-overview'].hidden, true);
   assert.equal(reloadedSpellEls['spell-catalog-back'].hidden, true);
   assert.equal(reloadedSpellEls['spell-catalog-add'].hidden, true);

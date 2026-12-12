@@ -1,3 +1,4 @@
+import { loadSpellCatalog, renderSpellCard } from './spell-catalog-card.js';
 import { SKILLS, abilityValues, proficiencyBonus, skillValues, validHpDelta, adjustedHp } from './character-rules.js';
 import { automaticSpellSlots, restoreAllSpellSlots, serializeSpellSlotState, setManualCorrection, spellSlotStateFromRecord } from './spell-slots.js';
 import { renderSpellGroups, spellLevelName } from './spell-groups.js';
@@ -628,8 +629,6 @@ function setupSpells(db, character) {
   const catalogClose = document.querySelector('#spell-catalog-close');
   const catalogTitle = document.querySelector('#spell-catalog-title');
   const rulesStatus = document.querySelector('#spell-rules-status');
-  const componentsHelp = document.querySelector('#spell-components-help');
-  const componentsLabel = document.querySelector('#spell-components-label');
   let catalogReturnTarget = null;
   let catalogVisit = null;
   let selectedCatalogSpell = null;
@@ -652,25 +651,6 @@ function setupSpells(db, character) {
   const spellLimit = 100;
   const hasCatalogSpell = id => spells().some(spell => spell.catalog_id === id);
   let catalogSpells = null;
-  let catalogLoad = null;
-  function loadSpellCatalog() {
-    if (catalogSpells) return Promise.resolve(catalogSpells);
-    if (!catalogLoad) {
-      catalogLoad = (async () => {
-        const response = await fetch('./spell-catalog.json');
-        if (!response.ok) throw new Error('Catalog unavailable');
-        const catalog = await response.json();
-        if (!Array.isArray(catalog.spells) || !catalog.spells.every(spell =>
-          spell && typeof spell.id === 'string' && spell.id.length <= 100 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(spell.id)
-          && typeof spell.english_name === 'string' && typeof spell.czech_name === 'string' && Number.isInteger(spell.level))) {
-          throw new Error('Invalid catalog');
-        }
-        catalogSpells = catalog.spells;
-        return catalogSpells;
-      })().finally(() => { catalogLoad = null; });
-    }
-    return catalogLoad;
-  }
   function openSpellDialog(rulesOpener = null) {
     catalogVisit = { rulesOpener };
     const fromList = Boolean(rulesOpener);
@@ -718,43 +698,7 @@ function setupSpells(db, character) {
     catalogReturnTarget = opener;
     catalogOverview.hidden = true;
     catalogDetail.hidden = false;
-    catalogDetailTitle.textContent = `${spell.english_name} (${spell.czech_name})`;
-    catalogDetailContent.replaceChildren();
-    componentsHelp.open = false;
-    function field(label, value, container = catalogDetailContent) {
-      if (value === undefined || value === null || value === '') return;
-      const paragraph = document.createElement('div');
-      paragraph.className = 'spell-catalog-field';
-      const caption = document.createElement('strong');
-      caption.textContent = `${label}: `;
-      paragraph.append(caption, document.createTextNode(String(value)));
-      container.append(paragraph);
-      return paragraph;
-    }
-    const subtitle = document.createElement('p');
-    subtitle.className = 'spell-catalog-subtitle';
-    subtitle.textContent = [spell.level === 0 ? 'Trik (0. úroveň)' : `${spell.level}. úroveň`, spell.school?.czech_name].filter(Boolean).join(' · ');
-    catalogDetailContent.append(subtitle);
-    field('Účinek', spell.short_effect_cs);
-    const mechanics = document.createElement('div');
-    mechanics.className = 'spell-catalog-mechanics';
-    catalogDetailContent.append(mechanics);
-    field('Seslání', spell.casting_time_cs, mechanics);
-    field('Dosah', spell.range_cs, mechanics);
-    field('Trvání', spell.duration_cs, mechanics);
-    field('Vyhodnocení', spell.resolution_cs, mechanics);
-    const components = spell.components;
-    componentsHelp.hidden = !components;
-    if (components) {
-      const codes = [components.verbal && 'V', components.somatic && 'S', components.material_cs && 'M'].filter(Boolean);
-      componentsLabel.textContent = `Složky: ${codes.join(', ')}`;
-      if (codes.length) catalogDetailContent.append(componentsHelp);
-      field('Materiální složka', components.material_cs);
-    }
-    field('Koncentrace', typeof spell.concentration === 'boolean' ? (spell.concentration ? 'Ano' : 'Ne') : null, mechanics);
-    field('Rituál', typeof spell.ritual === 'boolean' ? (spell.ritual ? 'Ano' : 'Ne') : null, mechanics);
-    field('Podmínky', spell.description_cs);
-    field('Na vyšších úrovních', spell.higher_levels_cs);
+    renderSpellCard(spell, catalogDetailTitle, catalogDetailContent);
     catalogDialog.scrollTop = 0;
     catalogDetailTitle.focus();
   }
@@ -903,7 +847,7 @@ function setupSpells(db, character) {
     const visit = openSpellDialog();
     if (catalogSpells) { renderCatalog(); return; }
     try {
-      await loadSpellCatalog();
+      catalogSpells = await loadSpellCatalog();
       if (catalogDialog.open && catalogVisit === visit) renderCatalog();
     } catch {
       if (catalogDialog.open && catalogVisit === visit) catalogStatus.textContent = 'Katalog se nepodařilo načíst. Vlastní kouzlo můžeš zadat ručně.';
