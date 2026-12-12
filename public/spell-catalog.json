@@ -144,6 +144,330 @@
   "short_effect_cs": "Vycítíš magii v okruhu 30 ft. Pomocí akce můžeš spatřit magickou auru.",
   "description_cs": "Po dobu trvání vnímáš přítomnost magie do 30 ft od sebe. Pomocí akce můžeš spatřit slabou auru kolem viditelného tvora nebo předmětu, který obsahuje magii, a poznat její školu, pokud nějakou má. Kouzlo proniká většinou překážek, ale zastaví ho 1 ft kamene, přibližně 2,5 cm běžného kovu, tenká vrstva olova nebo 3 ft dřeva či hlíny.",
   "higher_levels_cs": null
+},
+
+{
+  "id": "mage-hand",
+  "english_name": "Mage Hand",
+  "czech_name": "Mágova ruka",
+  "level": 0,
+  "school": {
+    "english_name": "Conjuration",
+    "czech_name": "Vyvolávání"
+  },
+  "sources": {
+    "classes": ["bard", "sorcerer", "warlock", "wizard"],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "30 ft",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "1 minuta",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Vytvoříš přízračnou ruku, která na dálku manipuluje s předměty.",
+  "description_cs": "V bodě v dosahu se objeví přízračná ruka. Pomocí své akce s ní můžeš manipulovat s předměty, otevřít odemčené dveře nebo nádobu, přesunout předmět do otevřené nádoby či z ní nebo vylít obsah flakónku. Při každém použití můžeš rukou pohnout až o 30 ft. Ruka nemůže útočit, aktivovat kouzelné předměty ani unést více než 10 lb. Zmizí, pokud je dál než 30 ft od tebe, pokud kouzlo sešleš znovu nebo pokud ji zrušíš pomocí akce.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "burning-hands",
+  "english_name": "Burning Hands",
+  "czech_name": "Hořící ruce",
+  "level": 1,
+  "school": {
+    "english_name": "Evocation",
+    "czech_name": "Zaklínání"
+  },
+  "sources": {
+    "classes": ["sorcerer", "wizard"],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "Ty sám (kužel 15 ft)",
+  "resolution_cs": "Záchranný hod na Obratnost; 3k6 ohnivého zranění, při úspěchu polovina",
+  "duration_cs": "Okamžité",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Z rukou vyšlehnou plameny v kuželu 15 ft. Tvorové v oblasti utrpí 3k6 ohnivého zranění, při úspěšné záchraně polovinu.",
+  "description_cs": "Z tvých rukou vyšlehne kužel plamenů o délce 15 ft. Každý tvor v oblasti si hodí záchranný hod na Obratnost. Při neúspěchu utrpí 3k6 ohnivého zranění, při úspěchu polovinu. Plameny také zapálí hořlavé předměty v oblasti, které nikdo nedrží ani nenese.",
+  "higher_levels_cs": "Za každou úroveň použité pozice kouzla nad 1. úrovní se zranění zvýší o 1k6."
+},
+
+
+
+
+{
+  "id": "longstrider",
+  "english_name": "Longstrider",
+  "czech_name": "Dlouhokrok",
+  "level": 1,
+  "school": {
+    "english_name": "Transmutation",
+    "czech_name": "Transmutace"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "druid",
+      "ranger",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "Dotyk",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "1 hodina",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Špetka hlíny"
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Dotykem zvýšíš tvorovi rychlost o 10 ft na 1 hodinu.",
+  "description_cs": "Dotkneš se tvora. Jeho rychlost se na dobu trvání zvýší o 10 ft.",
+  "higher_levels_cs": "Za každou úroveň použité pozice nad 1. můžeš ovlivnit jednoho dalšího tvora."
+}
+,
+{
+  "id": "healing-word",
+  "english_name": "Healing Word",
+  "czech_name": "Léčivé slovo",
+  "level": 1,
+  "school": {
+    "english_name": "Evocation",
+    "czech_name": "Zaklínání"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "cleric",
+      "druid"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 bonusová akce",
+  "range_cs": "60 ft",
+  "resolution_cs": "Léčení: 1k4 + oprava sesílací vlastnosti",
+  "duration_cs": "Okamžité",
+  "components": {
+    "verbal": true,
+    "somatic": false,
+    "material_cs": null
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Tvor, kterého vidíš do 60 ft, si obnoví 1k4 + opravu tvé sesílací vlastnosti životů.",
+  "description_cs": "Vyber tvora, kterého vidíš v dosahu. Obnoví si 1k4 + opravu tvé sesílací vlastnosti životů. Kouzlo nepůsobí na nemrtvé ani výtvory.",
+  "higher_levels_cs": "Za každou úroveň použité pozice nad 1. se léčení zvýší o 1k4."
+}
+,
+{
+  "id": "thunderwave",
+  "english_name": "Thunderwave",
+  "czech_name": "Hromová vlna",
+  "level": 1,
+  "school": {
+    "english_name": "Evocation",
+    "czech_name": "Zaklínání"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "sorcerer",
+      "druid",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "Ty sám (krychle 15 ft)",
+  "resolution_cs": "Záchranný hod na Odolnost; 2k8 hromového zranění, při úspěchu polovina",
+  "duration_cs": "Okamžité",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Hromová vlna zraní tvory v krychli 15 ft a může je odtlačit o 10 ft.",
+  "description_cs": "Každý tvor v krychli o straně 15 ft vycházející z tebe si hodí záchranný hod na Odolnost. Při neúspěchu utrpí 2k8 hromového zranění a je odtlačen o 10 ft od tebe; při úspěchu utrpí polovinu zranění a není odtlačen. Nezajištěné předměty, které jsou celé v oblasti, jsou také odtlačeny o 10 ft. Hrom je slyšet až do 300 ft.",
+  "higher_levels_cs": "Za každou úroveň použité pozice nad 1. se zranění zvýší o 1k8."
+}
+,
+{
+  "id": "fog-cloud",
+  "english_name": "Fog Cloud",
+  "czech_name": "Oblak mlhy",
+  "level": 1,
+  "school": {
+    "english_name": "Conjuration",
+    "czech_name": "Vyvolávání"
+  },
+  "sources": {
+    "classes": [
+      "sorcerer",
+      "druid",
+      "ranger",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "120 ft",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "Soustředění, až 1 hodina",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": true,
+  "ritual": false,
+  "short_effect_cs": "Vytvoříš hustý oblak mlhy o poloměru 20 ft, který zakrývá výhled.",
+  "description_cs": "V bodě v dosahu vytvoříš kouli husté mlhy o poloměru 20 ft. Mlha se šíří i kolem rohů a její oblast je hustě zahalená. Vydrží po dobu soustředění, pokud ji dříve nerozfouká vítr o rychlosti alespoň 10 mil za hodinu.",
+  "higher_levels_cs": "Za každou úroveň použité pozice nad 1. se poloměr mlhy zvětší o 20 ft."
+}
+,
+{
+  "id": "faerie-fire",
+  "english_name": "Faerie Fire",
+  "czech_name": "Vílí oheň",
+  "level": 1,
+  "school": {
+    "english_name": "Evocation",
+    "czech_name": "Zaklínání"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "druid"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "60 ft (krychle 20 ft)",
+  "resolution_cs": "Záchranný hod na Obratnost u tvorů",
+  "duration_cs": "Soustředění, až 1 minuta",
+  "components": {
+    "verbal": true,
+    "somatic": false,
+    "material_cs": null
+  },
+  "concentration": true,
+  "ritual": false,
+  "short_effect_cs": "Barevné světlo zvýrazní tvory a předměty; útoky na viditelné zvýrazněné cíle mají výhodu.",
+  "description_cs": "Předměty v krychli o straně 20 ft v dosahu se rozzáří modře, zeleně nebo fialově. Tvorové v oblasti si hodí záchranný hod na Obratnost; při neúspěchu se také rozzáří. Ovlivněné cíle vyzařují slabé světlo do 10 ft. Útoky proti nim mají výhodu, pokud útočník cíl vidí; ovlivněný cíl nemá prospěch z neviditelnosti.",
+  "higher_levels_cs": null
+}
+,
+{
+  "id": "entangle",
+  "english_name": "Entangle",
+  "czech_name": "Zapletení",
+  "level": 1,
+  "school": {
+    "english_name": "Conjuration",
+    "czech_name": "Vyvolávání"
+  },
+  "sources": {
+    "classes": [
+      "druid"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "90 ft (čtverec 20 ft)",
+  "resolution_cs": "Záchranný hod na Sílu; při neúspěchu zadržení",
+  "duration_cs": "Soustředění, až 1 minuta",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": true,
+  "ritual": false,
+  "short_effect_cs": "Rostliny promění čtverec 20 ft v těžký terén a mohou zadržet tvory.",
+  "description_cs": "Ve čtverci o straně 20 ft v dosahu vyrostou popínavé rostliny a vznikne těžký terén. Každý tvor, který je v oblasti při seslání, si hodí záchranný hod na Sílu. Při neúspěchu je zadržený, dokud kouzlo neskončí nebo se neosvobodí. Zadržený tvor může jako akci provést ověření Síly proti SO záchrany tvého kouzla; při úspěchu se osvobodí.",
+  "higher_levels_cs": null
+}
+,
+{
+  "id": "sleep",
+  "english_name": "Sleep",
+  "czech_name": "Spánek",
+  "level": 1,
+  "school": {
+    "english_name": "Enchantment",
+    "czech_name": "Očarování"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "90 ft (okruh 20 ft)",
+  "resolution_cs": "Hoď 5k8; podle součtu životů usnou zasažení tvorové",
+  "duration_cs": "1 minuta",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Špetka jemného písku, okvětní lístky růže nebo cvrček"
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Kouzlo uspí tvory v okruhu 20 ft podle jejich aktuálních životů; celkem ovlivní až 5k8 životů.",
+  "description_cs": "Hoď 5k8 a získáš počet životů, které můžeš ovlivnit. Tvory v okruhu 20 ft kolem bodu v dosahu seřaď od nejnižšího počtu aktuálních životů; již bezvědomé ignoruj. Tvor usne, pokud má nejvýše tolik životů, kolik ještě zbývá ze součtu; jeho životy odečti a pokračuj dalším. Spáč je v bezvědomí, dokud kouzlo neskončí, neutrpí zranění nebo ho někdo neprobudí pomocí akce. Nemrtví a tvorové imunní vůči zmámení nejsou ovlivněni.",
+  "higher_levels_cs": "Za každou úroveň použité pozice nad 1. hoď pro počet ovlivnitelných životů o 2k8 více."
+}
+,
+{
+  "id": "alarm",
+  "english_name": "Alarm",
+  "czech_name": "Poplach",
+  "level": 1,
+  "school": {
+    "english_name": "Abjuration",
+    "czech_name": "Vymítání"
+  },
+  "sources": {
+    "classes": [
+      "ranger",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 minuta",
+  "range_cs": "30 ft",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "8 hodin",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Zvonek a kousek jemného stříbrného drátku"
+  },
+  "concentration": false,
+  "ritual": true,
+  "short_effect_cs": "Zabezpečíš dveře, okno nebo oblast proti vstupu a zvolíš tichý či zvukový poplach.",
+  "description_cs": "Střežíš dveře, okno nebo oblast nejvýše o velikosti krychle se stranou 20 ft v dosahu. Poplach se spustí, když se této oblasti dotkne nebo do ní vstoupí Drobný či větší tvor, kromě tvorů, které při sesílání určíš jako výjimky. Zvolíš mentální upozornění, které zaznamenáš do vzdálenosti 1 míle a které tě může probudit, nebo zvonek znějící 10 sekund a slyšitelný do 60 ft.",
+  "higher_levels_cs": null
 }
 
 
