@@ -28,6 +28,124 @@
       "short_effect_cs": "Vytvoříš 3 magické střely. Každá automaticky zasáhne a způsobí 1k4 + 1 silového zranění.",
       "description_cs": "Každou střelu můžeš zaměřit na tvora, kterého vidíš v dosahu. Všechny můžeš zaměřit na jediného tvora nebo je rozdělit mezi více tvorů. Střely zasáhnou současně.",
       "higher_levels_cs": "Za každou úroveň použitého slotu nad 1. úrovní vytvoříš jednu další střelu."
-    }
+    },
+
+    {
+  "id": "thaumaturgy",
+  "english_name": "Thaumaturgy",
+  "czech_name": "Divotvorství",
+  "level": 0,
+  "school": {
+    "english_name": "Transmutation",
+    "czech_name": "Transmutace"
+  },
+  "sources": {
+    "classes": ["cleric"],
+    "races": ["tiefling"]
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "30 ft",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "Až 1 minuta",
+  "components": {
+    "verbal": true,
+    "somatic": false,
+    "material_cs": null
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Vyvoláš jeden ze šesti drobných nadpřirozených projevů.",
+  "description_cs": "Zvol jeden účinek: na 1 minutu zesílíš hlas až trojnásobně; na 1 minutu roztřepotáš, zesílíš, zeslabíš nebo přebarvíš plameny; na 1 minutu vyvoláš slabé neškodné otřesy země; okamžitě vytvoříš zvuk ve zvoleném bodě v dosahu; otevřeš nebo zabouchneš odemčené dveře či okno; na 1 minutu změníš vzhled svých očí. Současně mohou trvat až tři minutové účinky. Kterýkoliv z nich můžeš ukončit jako akci.",
+  "higher_levels_cs": null
+  },
+
+{
+  "id": "cure-wounds",
+  "english_name": "Cure Wounds",
+  "czech_name": "Zhoj zranění",
+  "level": 1,
+  "school": {
+    "english_name": "Evocation",
+    "czech_name": "Zaklínání"
+  },
+  "sources": {
+    "classes": ["bard", "cleric", "druid", "paladin", "ranger"],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "Dotyk",
+  "resolution_cs": "Léčení: 1k8 + oprava sesílací vlastnosti",
+  "duration_cs": "Okamžité",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Dotykem obnovíš tvorovi 1k8 + opravu své sesílací vlastnosti životů.",
+  "description_cs": "Dotkneš se tvora a obnovíš mu životy podle hodu 1k8 + opravy své sesílací vlastnosti. Kouzlo nepůsobí na nemrtvé ani na výtvory.",
+  "higher_levels_cs": "Při použití slotu 2. nebo vyšší úrovně se léčení zvýší o 1k8 za každou úroveň slotu nad 1."
+},
+
+{
+  "id": "shield",
+  "english_name": "Shield",
+  "czech_name": "Štít",
+  "level": 1,
+  "school": {
+    "english_name": "Abjuration",
+    "czech_name": "Vymítání"
+  },
+  "sources": {
+    "classes": ["sorcerer", "wizard"],
+    "races": []
+  },
+  "casting_time_cs": "1 reakce",
+  "range_cs": "Ty sám",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "1 kolo",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Reakcí získáš +5 k OČ a ochranu před Magickou střelou.",
+  "description_cs": "Kouzlo můžeš seslat, když tě zasáhne útok nebo když jsi cílem kouzla Magická střela. Získáš bonus +5 k OČ až do začátku svého příštího tahu. Tento bonus platí i proti útoku, který vyvolal tvou reakci. Během trvání kouzla ti Magická střela nezpůsobí žádné zranění.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "detect-magic",
+  "english_name": "Detect Magic",
+  "czech_name": "Najdi magii",
+  "level": 1,
+  "school": {
+    "english_name": "Divination",
+    "czech_name": "Věštění"
+  },
+  "sources": {
+    "classes": ["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "wizard"],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "Ty sám (okruh 30 ft)",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "Soustředění, až 10 minut",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": true,
+  "ritual": true,
+  "short_effect_cs": "Vycítíš magii v okruhu 30 ft. Pomocí akce můžeš spatřit magickou auru.",
+  "description_cs": "Po dobu trvání vnímáš přítomnost magie do 30 ft od sebe. Pomocí akce můžeš spatřit slabou auru kolem viditelného tvora nebo předmětu, který obsahuje magii, a poznat její školu, pokud nějakou má. Kouzlo proniká většinou překážek, ale zastaví ho 1 ft kamene, přibližně 2,5 cm běžného kovu, tenká vrstva olova nebo 3 ft dřeva či hlíny.",
+  "higher_levels_cs": null
+}
+
+
   ]
 }
