@@ -1058,7 +1058,15 @@
 :where(.character-page) .spell-catalog-list li strong { color: var(--accent); }
 :where(.character-page) .spell-catalog-list li span { color: var(--muted); }
 .spell-catalog-dialog [hidden] { display: none; }
-:where(.character-page) #spell-catalog-add { height: auto; max-width: 100%; white-space: normal; }
+:where(.character-page) .spell-catalog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+:where(.character-page) #spell-catalog-title { min-width: 0; margin: 8px 0 0; font-size: 24px; font-weight: 800; overflow-wrap: anywhere; }
+:where(.character-page) :is(#spell-catalog-close, #spell-catalog-back) { color: var(--accent); background: transparent; border-color: transparent; }
+:where(.character-page) #spell-catalog-close { flex: 0 0 44px; width: 44px; padding: 0; }
+:where(.character-page) #spell-catalog-back { display: inline-flex; align-items: center; gap: 6px; height: auto; max-width: 100%; padding: 4px 6px; font-size: 13px; font-weight: 600; text-align: left; }
+:where(.character-page) #spell-catalog-back[hidden] { display: none; }
+:where(.character-page) :is(#spell-catalog-close, #spell-catalog-back):enabled:hover { background: #f2e7cf; }
+:where(.character-page) :is(#spell-catalog-close, #spell-catalog-back):disabled { opacity: .6; }
+:where(.character-page) #spell-catalog-add { height: auto; max-width: 100%; margin-top: 4px; padding: 4px 10px; font-size: 13px; font-weight: 600; white-space: normal; }
 :where(.character-page) .spell-catalog-list .spell-catalog-open { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; box-sizing: border-box; width: 100%; height: auto; min-height: 44px; line-height: 1.4; text-align: left; white-space: normal; }
 :where(.character-page) .spell-catalog-open > * { min-width: 0; overflow-wrap: anywhere; }
 :where(.character-page) #spell-catalog-detail { min-width: 0; overflow-wrap: anywhere; }
