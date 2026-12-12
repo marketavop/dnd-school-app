@@ -468,6 +468,602 @@
   "short_effect_cs": "Zabezpečíš dveře, okno nebo oblast proti vstupu a zvolíš tichý či zvukový poplach.",
   "description_cs": "Střežíš dveře, okno nebo oblast nejvýše o velikosti krychle se stranou 20 ft v dosahu. Poplach se spustí, když se této oblasti dotkne nebo do ní vstoupí Drobný či větší tvor, kromě tvorů, které při sesílání určíš jako výjimky. Zvolíš mentální upozornění, které zaznamenáš do vzdálenosti 1 míle a které tě může probudit, nebo zvonek znějící 10 sekund a slyšitelný do 60 ft.",
   "higher_levels_cs": null
+},
+
+
+
+
+{
+  "id": "animal-friendship",
+  "english_name": "Animal Friendship",
+  "czech_name": "Přátelství zvířat",
+  "level": 1,
+  "school": {
+    "english_name": "Enchantment",
+    "czech_name": "Očarování"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "druid",
+      "ranger"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "30 ft",
+  "resolution_cs": "Záchranný hod na Moudrost",
+  "duration_cs": "24 hodin",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Pamlsek"
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Pokusíš se přesvědčit zvíře, že mu nechceš ublížit. Při neúspěšné záchraně ho zmámíš na 24 hodin.",
+  "description_cs": "Vyber zvíře, které vidíš do 30 ft a které tě také vidí a slyší. Má-li Inteligenci 4 nebo vyšší, kouzlo selže. Jinak si zvíře hodí záchranný hod na Moudrost. Při neúspěchu je tebou zmámené po dobu trvání. Pokud mu ty nebo tví společníci ublížíte, kouzlo skončí.",
+  "higher_levels_cs": "Za každou úroveň použité pozice nad 1. můžeš ovlivnit jedno další zvíře."
+},
+
+{
+  "id": "goodberry",
+  "english_name": "Goodberry",
+  "czech_name": "Dobrůvka",
+  "level": 1,
+  "school": {
+    "english_name": "Transmutation",
+    "czech_name": "Transmutace"
+  },
+  "sources": {
+    "classes": [
+      "druid",
+      "ranger"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "Dotyk",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "Okamžité; bobule účinkují 24 hodin",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Snítka jmelí"
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Vytvoříš až 10 magických bobulí. Každá po snědení obnoví 1 život a nasytí na celý den.",
+  "description_cs": "V ruce se ti objeví až deset bobulí. Tvor může pomocí své akce sníst jednu bobuli, obnovit si 1 život a získat výživu potřebnou na jeden den. Nesnědené bobule po 24 hodinách ztratí magický účinek.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "jump",
+  "english_name": "Jump",
+  "czech_name": "Skok",
+  "level": 1,
+  "school": {
+    "english_name": "Transmutation",
+    "czech_name": "Transmutace"
+  },
+  "sources": {
+    "classes": [
+      "sorcerer",
+      "druid",
+      "ranger",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "Dotyk",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "1 minuta",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Zadní noha kobylky"
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Tvor, kterého se dotkneš, dokáže po dobu 1 minuty skákat třikrát dál.",
+  "description_cs": "Dotkneš se tvora. Dokud kouzlo trvá, vzdálenost jeho skoků se ztrojnásobí.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "speak-with-animals",
+  "english_name": "Speak with Animals",
+  "czech_name": "Mluv se zvířaty",
+  "level": 1,
+  "school": {
+    "english_name": "Divination",
+    "czech_name": "Věštění"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "druid",
+      "ranger"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "Ty sám",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "10 minut",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": false,
+  "ritual": true,
+  "short_effect_cs": "Deset minut rozumíš zvířatům a dokážeš s nimi mluvit.",
+  "description_cs": "Rozumíš řeči zvířat a můžeš s nimi verbálně komunikovat. Jejich znalosti odpovídají jejich inteligenci, ale mohou ti sdělit, co vnímají, co pozorovala za poslední den nebo co vědí o okolí. Zvíře můžeš přesvědčit k drobné laskavosti podle rozhodnutí PJ.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "charm-person",
+  "english_name": "Charm Person",
+  "czech_name": "Zmam osobu",
+  "level": 1,
+  "school": {
+    "english_name": "Enchantment",
+    "czech_name": "Očarování"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "druid",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "30 ft",
+  "resolution_cs": "Záchranný hod na Moudrost",
+  "duration_cs": "1 hodina",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Pokusíš se zmámit humanoida. Když neuspěje v záchraně, považuje tě za dobrého známého.",
+  "description_cs": "Zvol humanoida v dosahu. Hodí si záchranný hod na Moudrost; pokud s ním ty nebo tví spojenci právě bojujete, má k hodu výhodu. Při neúspěchu je tebou zmámený až 1 hodinu nebo do chvíle, kdy mu ty či tvoji společníci ublížíte. Pohlíží na tebe jako na dobrého známého.",
+  "higher_levels_cs": "Za každou úroveň použité pozice nad 1. můžeš ovlivnit jednoho dalšího humanoida. Cíle musí být při seslání navzájem do 30 ft."
+},
+
+{
+  "id": "feather-fall",
+  "english_name": "Feather Fall",
+  "czech_name": "Pomalý pád",
+  "level": 1,
+  "school": {
+    "english_name": "Transmutation",
+    "czech_name": "Transmutace"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 reakce (když někdo v dosahu padá)",
+  "range_cs": "60 ft",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "1 minuta",
+  "components": {
+    "verbal": true,
+    "somatic": false,
+    "material_cs": "Pírko nebo chmýří"
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Reakcí zpomalíš pád až pěti tvorů, aby mohli bezpečně přistát.",
+  "description_cs": "Když ty nebo jiný tvor do 60 ft začne padat, můžeš reagovat sesláním kouzla na až pět padajících tvorů v dosahu. Jejich pád se zpomalí na 60 ft za kolo. Pokud přistanou před koncem kouzla, neutrpí zranění z pádu, mohou dopadnout na nohy a účinek pro ně skončí.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "mage-armor",
+  "english_name": "Mage Armor",
+  "czech_name": "Mágova zbroj",
+  "level": 1,
+  "school": {
+    "english_name": "Abjuration",
+    "czech_name": "Vymítání"
+  },
+  "sources": {
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "Dotyk",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "8 hodin",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Kus tvrzené kůže"
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Neobrněnému souhlasícímu tvorovi nastavíš základní OČ na 13 + opravu Obratnosti.",
+  "description_cs": "Dotkneš se souhlasícího tvora bez zbroje. Po dobu kouzla má základní OČ 13 + svou opravu Obratnosti. Kouzlo skončí, pokud si cíl oblékne zbroj nebo pokud ho ukončíš pomocí akce.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "grease",
+  "english_name": "Grease",
+  "czech_name": "Sádlo",
+  "level": 1,
+  "school": {
+    "english_name": "Conjuration",
+    "czech_name": "Vyvolávání"
+  },
+  "sources": {
+    "classes": [
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "60 ft",
+  "resolution_cs": "Záchranný hod na Obratnost při seslání; ověření Obratnosti při pohybu",
+  "duration_cs": "1 minuta",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Kus vepřové kůže nebo máslo"
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Zem ve čtverci 10 × 10 ft pokryješ kluzkým mazadlem. Tvorové mohou upadnout.",
+  "description_cs": "Vyber bod na zemi do 60 ft. Čtverec o straně 10 ft se na 1 minutu změní v těžký terén. Když se mazadlo objeví, každý tvor stojící v oblasti si hodí záchranný hod na Obratnost, jinak upadne. Podle české příručky tvor při vstupu do oblasti nebo při ukončení tahu v ní provádí ověření Obratnosti; při neúspěchu také upadne.",
+  "higher_levels_cs": null
+},
+{
+  "id": "druidcraft",
+  "english_name": "Druidcraft",
+  "czech_name": "Druidovství",
+  "level": 0,
+  "school": {
+    "english_name": "Transmutation",
+    "czech_name": "Transmutace"
+  },
+  "sources": {
+    "classes": [
+      "druid"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "30 ft",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "Okamžité",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Drobné kouzlo přírody: předpověď počasí, květ, neškodný projev nebo zapálení či zhasnutí ohně.",
+  "description_cs": "Zvol jeden účinek v dosahu: na 1 kolo vytvoříš neškodné znamení předpovídající počasí na příštích 24 hodin; okamžitě rozkvete květina, vyraší poupě nebo se otevře semínko; vytvoříš okamžitý neškodný projev přírody (např. vítr, listí či zvuk zvířete) v krychli 5 ft; nebo zapálíš či zhasneš svíčku, pochodeň či malý táborový oheň.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "minor-illusion",
+  "english_name": "Minor Illusion",
+  "czech_name": "Drobná iluze",
+  "level": 0,
+  "school": {
+    "english_name": "Illusion",
+    "czech_name": "Iluze"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "races": [],
+    "subraces": [
+      "forest_gnome"
+    ]
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "30 ft",
+  "resolution_cs": "Bez hodu; pro odhalení lze ověřit Inteligenci (Pátrání)",
+  "duration_cs": "1 minuta",
+  "components": {
+    "verbal": false,
+    "somatic": true,
+    "material_cs": "Kousek ovčího rouna"
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Vytvoříš iluzorní zvuk nebo obraz předmětu o velikosti nejvýše krychle 5 ft.",
+  "description_cs": "Vytvoříš buď zvuk (od šepotu po křik, i opakovaně), nebo nehybný obraz předmětu v krychli 5 ft. Obraz nevytváří zvuk, světlo ani pach; fyzický dotyk prozradí iluzi. Tvor může použít akci k prohlédnutí obrazu a ověřit Inteligenci (Pátrání) proti tvému SO záchrany kouzla. Po odhalení vidí obraz jako mdlý. Iluzi můžeš zrušit jako akci; skončí také při novém seslání.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "dancing-lights",
+  "english_name": "Dancing Lights",
+  "czech_name": "Tančící světla",
+  "level": 0,
+  "school": {
+    "english_name": "Evocation",
+    "czech_name": "Zaklínání"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "races": [],
+    "subraces": [
+      "drow"
+    ]
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "120 ft",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "Soustředění, až 1 minuta",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Trocha fosforu, světélkující dřevo nebo světluška"
+  },
+  "concentration": true,
+  "ritual": false,
+  "short_effect_cs": "Vytvoříš až čtyři slabě svítící světla, která můžeš přesouvat bonusovou akcí.",
+  "description_cs": "Vytvoříš až čtyři světla (např. pochodně či koule), případně je spojíš do jedné zářící neurčité humanoidní postavy Střední velikosti. Každé světlo vydává slabé světlo do 10 ft. Bonusovou akcí je můžeš přesunout až o 60 ft, stále v dosahu kouzla. Jednotlivá světla musí zůstat nejvýše 20 ft od dalšího světla vytvořeného kouzlem; světlo mimo dosah zhasne.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "fire-bolt",
+  "english_name": "Fire Bolt",
+  "czech_name": "Ohnivá střela",
+  "level": 0,
+  "school": {
+    "english_name": "Evocation",
+    "czech_name": "Zaklínání"
+  },
+  "sources": {
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "120 ft",
+  "resolution_cs": "Útok na dálku kouzlem; při zásahu 1k10 ohnivého zranění",
+  "duration_cs": "Okamžité",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Vržené smítko ohně při zásahu způsobí 1k10 ohnivého zranění.",
+  "description_cs": "Zaútočíš na dálku kouzlem proti tvorovi nebo předmětu v dosahu. Při zásahu způsobíš 1k10 ohnivého zranění. Hořlavý předmět, který nikdo nedrží ani nenese, se zapálí. S úrovní postavy roste zranění: na 5. úrovni 2k10, na 11. úrovni 3k10 a na 17. úrovni 4k10.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "guidance",
+  "english_name": "Guidance",
+  "czech_name": "Boží dohled",
+  "level": 0,
+  "school": {
+    "english_name": "Divination",
+    "czech_name": "Věštění"
+  },
+  "sources": {
+    "classes": [
+      "cleric",
+      "druid"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "Dotyk",
+  "resolution_cs": "Bonus 1k4 k jednomu ověření vlastnosti",
+  "duration_cs": "Soustředění, až 1 minuta",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": null
+  },
+  "concentration": true,
+  "ritual": false,
+  "short_effect_cs": "Tvor, kterého se dotkneš, si jednou přičte 1k4 k ověření vlastnosti.",
+  "description_cs": "Dotkneš se tvora, který s tím souhlasí. Během trvání si může jednou hodit 1k4 a přičíst výsledek k jednomu ověření vlastnosti dle své volby. Kostkou může hodit před tímto ověřením nebo po něm. Pak kouzlo skončí.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "chromatic-orb",
+  "english_name": "Chromatic Orb",
+  "czech_name": "Barevná koule",
+  "level": 1,
+  "school": {
+    "english_name": "Evocation",
+    "czech_name": "Zaklínání"
+  },
+  "sources": {
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "90 ft",
+  "resolution_cs": "Útok na dálku kouzlem; při zásahu 3k8 zranění zvoleného typu",
+  "duration_cs": "Okamžité",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Diamant v hodnotě alespoň 50 zl"
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Vyšleš kouli energie; při zásahu způsobí 3k8 zranění zvoleného typu.",
+  "description_cs": "Na tvora, kterého vidíš v dosahu, vrhneš energetickou kouli a hodíš si na útok na dálku kouzlem. Při zásahu způsobí 3k8 zranění typu, který zvolíš při sesílání: bleskové, hromové, chladné, jedové, kyselinové nebo ohnivé.",
+  "higher_levels_cs": "Za každou úroveň použité pozice nad 1. se zranění zvýší o 1k8."
+},
+
+{
+  "id": "create-or-destroy-water",
+  "english_name": "Create or Destroy Water",
+  "czech_name": "Stvoř nebo znič vodu",
+  "level": 1,
+  "school": {
+    "english_name": "Transmutation",
+    "czech_name": "Transmutace"
+  },
+  "sources": {
+    "classes": [
+      "cleric",
+      "druid"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "30 ft",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "Okamžité",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Kapka vody pro stvoření vody nebo pár zrníček písku pro zničení vody"
+  },
+  "concentration": false,
+  "ritual": false,
+  "short_effect_cs": "Stvoříš nebo zničíš až 10 galonů vody; můžeš také vytvořit déšť nebo odstranit mlhu.",
+  "description_cs": "Zvol jednu možnost: vytvoříš až 10 galonů čisté vody v otevřené nádobě, nebo déšť v krychli o straně 30 ft, který uhasí nekryté plameny. Místo toho můžeš zničit až 10 galonů vody v otevřené nádobě, nebo odstranit mlhu v krychli o straně 30 ft.",
+  "higher_levels_cs": "Za každou úroveň použité pozice nad 1. stvoříš či zničíš o 10 galonů více vody, nebo zvětšíš stranu ovlivněné krychle o 5 ft."
+},
+
+{
+  "id": "comprehend-languages",
+  "english_name": "Comprehend Languages",
+  "czech_name": "Porozumění jazykům",
+  "level": 1,
+  "school": {
+    "english_name": "Divination",
+    "czech_name": "Věštění"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "Ty sám",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "1 hodina",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Trocha sazí a soli"
+  },
+  "concentration": false,
+  "ritual": true,
+  "short_effect_cs": "Rozumíš doslovnému významu mluvených a psaných jazyků.",
+  "description_cs": "Rozumíš doslovnému významu jazyka, který slyšíš. Psanému textu rozumíš, pokud ho vidíš a dotýkáš se povrchu, na němž je napsaný; přečtení jedné stránky trvá 1 minutu. Kouzlo nerozluští tajnou zprávu ani znak, který není součástí psaného jazyka.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "identify",
+  "english_name": "Identify",
+  "czech_name": "Určení",
+  "level": 1,
+  "school": {
+    "english_name": "Divination",
+    "czech_name": "Věštění"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 minuta",
+  "range_cs": "Dotyk",
+  "resolution_cs": "Bez hodu",
+  "duration_cs": "Okamžité",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Perla v hodnotě alespoň 100 zl a soví péro"
+  },
+  "concentration": false,
+  "ritual": true,
+  "short_effect_cs": "Zjistíš vlastnosti magického předmětu nebo kouzla působící na tvora.",
+  "description_cs": "Během sesílání se dotýkáš jednoho předmětu. Je-li magický, zjistíš jeho vlastnosti, použití, případné nutné sladění a počet dávek. Zjistíš také, která kouzla na předmět působí nebo které ho vytvořilo. Pokud se místo předmětu dotýkáš tvora, poznáš kouzla, která na něj právě působí.",
+  "higher_levels_cs": null
+},
+
+{
+  "id": "silent-image",
+  "english_name": "Silent Image",
+  "czech_name": "Tichý obraz",
+  "level": 1,
+  "school": {
+    "english_name": "Illusion",
+    "czech_name": "Iluze"
+  },
+  "sources": {
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "races": []
+  },
+  "casting_time_cs": "1 akce",
+  "range_cs": "60 ft",
+  "resolution_cs": "Bez hodu; pro odhalení lze ověřit Inteligenci (Pátrání)",
+  "duration_cs": "Soustředění, až 10 minut",
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material_cs": "Kousek ovčího rouna"
+  },
+  "concentration": true,
+  "ritual": false,
+  "short_effect_cs": "Vytvoříš pohyblivý viditelný přelud o velikosti nejvýše krychle 15 ft.",
+  "description_cs": "Na místě, které vidíš v dosahu, vytvoříš obraz předmětu, tvora nebo jiného viditelného jevu, nejvýše v krychli 15 ft. Obraz nevydává zvuk ani pach a nelze se ho dotknout. Pomocí akce ho můžeš přesunout na jiné místo v dosahu a přizpůsobit mu vzhled pohybu. Fyzický dotyk prozradí iluzi; tvor ji může také odhalit akcí a úspěšným ověřením Inteligence (Pátrání) proti tvému SO záchrany kouzla. Pak vidí skrz obraz.",
+  "higher_levels_cs": null
 }
 
 
