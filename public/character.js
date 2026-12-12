@@ -727,6 +727,7 @@ function setupSpells(db, character) {
     editingIndex = null;
     form.reset();
     level.value = '0';
+    english.readOnly = czech.readOnly = level.disabled = false;
     title.textContent = 'Přidat kouzlo';
     save.textContent = 'Přidat kouzlo';
     cancel.hidden = true;
@@ -765,23 +766,25 @@ function setupSpells(db, character) {
       }
       if (!readOnly) {
         const actions = document.createElement('div'); actions.className = 'spell-actions';
-        if (!spell.catalog_id) {
-          const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'spell-icon-button';
-          edit.setAttribute('aria-label', 'Upravit kouzlo'); edit.title = 'Upravit kouzlo';
-          edit.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15z"/></svg>';
-          edit.addEventListener('click', () => {
-            editingIndex = index;
-            english.value = spell.english_name; czech.value = spell.czech_name; level.value = String(spell.level); note.value = spell.note;
-            title.textContent = 'Upravit kouzlo'; save.textContent = 'Uložit změny'; cancel.hidden = false; error.textContent = '';
-            formDialog.showModal(); english.focus();
-          });
-          actions.append(edit);
-        }
+        const catalogSpell = Boolean(spell.catalog_id);
+        const editLabel = catalogSpell ? 'Upravit poznámku' : 'Upravit kouzlo';
+        const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'spell-icon-button';
+        edit.setAttribute('aria-label', editLabel); edit.title = editLabel;
+        edit.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15z"/></svg>';
+        edit.addEventListener('click', () => {
+          if (busy) return;
+          editingIndex = index;
+          english.value = spell.english_name; czech.value = spell.czech_name; level.value = String(spell.level); note.value = spell.note;
+          english.readOnly = czech.readOnly = level.disabled = catalogSpell;
+          title.textContent = editLabel; save.textContent = 'Uložit změny'; cancel.hidden = false; error.textContent = '';
+          formDialog.showModal();
+          (catalogSpell ? note : english).focus();
+        });
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'spell-icon-button spell-icon-delete';
         remove.setAttribute('aria-label', 'Odstranit kouzlo'); remove.title = 'Odstranit kouzlo';
         remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>';
         remove.addEventListener('click', async () => { await persist(spells().filter((_, itemIndex) => itemIndex !== index)); });
-        actions.append(remove); headingRow.append(actions);
+        actions.append(edit, remove); headingRow.append(actions);
       }
       if (!grouped.has(spell.level)) grouped.set(spell.level, []);
       grouped.get(spell.level).push(item);
@@ -810,10 +813,16 @@ function setupSpells(db, character) {
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (readOnly || (editingIndex !== null && spells()[editingIndex]?.catalog_id)) return;
-    const spell = candidate();
-    if (!valid(spell)) { error.textContent = 'Vyplň oba názvy a zvol úroveň 0 až 9.'; return; }
+    if (readOnly || busy) return;
     const next = [...spells()];
+    const original = editingIndex === null ? null : next[editingIndex];
+    if (editingIndex !== null && !original) return;
+    if (note.value.length > 2000) {
+      error.textContent = 'Poznámka může mít nejvýše 2 000 znaků.';
+      return;
+    }
+    const spell = original?.catalog_id ? { ...original, note: note.value } : candidate();
+    if (!valid(spell)) { error.textContent = 'Vyplň oba názvy a zvol úroveň 0 až 9.'; return; }
     if (editingIndex === null) next.push(spell); else next[editingIndex] = spell;
     if (await persist(next)) formDialog.close();
   });
