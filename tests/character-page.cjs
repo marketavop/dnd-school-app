@@ -32,6 +32,7 @@ async function page(query, row = base, error = null, leader = false, authorized 
   const elements = Object.fromEntries(['home-link', 'load-status', 'student-card', 'character-name', 'character-race', 'subrace-field', 'character-subrace',
     'skills', 'skills-count', 'skills-expertise-count', 'character-skills', 'skills-status', 'skills-retry', 'features', 'character-features', 'features-form', 'features-form-title', 'feature-name', 'feature-note', 'feature-reminder', 'feature-reminder-count', 'feature-counter-enabled', 'feature-counter-max', 'feature-save', 'feature-cancel', 'feature-error', 'features-status', 'student-pages', 'tab-card', 'tab-spells', 'tab-inventory', 'tab-notes', 'panel-card', 'panel-spells', 'panel-inventory', 'panel-notes', 'spells', 'spell-slots', 'spell-slot-restore', 'spell-slot-adjustments', 'spell-slot-settings', 'spell-slot-settings-rows', 'spell-slot-settings-error', 'spell-slot-settings-close', 'spell-slot-adjustment-save', 'spell-slot-adjustment-reset', 'spell-slot-error', 'spell-slot-status', 'character-spells', 'spells-form', 'spells-form-title', 'spell-english-name', 'spell-czech-name', 'spell-level', 'spell-note', 'spell-save', 'spell-cancel', 'spells-error', 'spells-status', 'game-link', 'game-navigation-status',
     'spell-slot-info', 'spell-add-open', 'spell-catalog-dialog', 'spell-catalog-search', 'spell-catalog-list', 'spell-catalog-status', 'spell-catalog-close', 'spell-catalog-manual', 'spell-form-dialog', 'spell-form-close', 'story-background', 'story-background-toggle', 'story-background-info', 'story-background-dialog', 'story-background-dialog-close', 'character-story-background', 'edit-story-background', 'story-background-status', 'error-story-background', 'story-background-hint', 'story-background-count',
+    'spell-catalog-overview', 'spell-catalog-detail', 'spell-catalog-detail-title', 'spell-catalog-detail-content', 'spell-catalog-back', 'spell-components-help',
     'notes-hint', 'notes-count', 'notes-help',
     'notes', 'notes-toggle', 'character-notes', 'edit-notes', 'notes-status', 'error-notes',
     'inventory', 'inventory-items-list', 'inventory-items-status', 'inventory-item-add', 'inventory-item-dialog',
@@ -78,6 +79,10 @@ async function page(query, row = base, error = null, leader = false, authorized 
     element.append = node().append;
     element.replaceChildren = node().replaceChildren;
   }
+  elements['spell-catalog-detail-content'] = node();
+  elements['spell-components-label'] = node('span');
+  elements['spell-components-help'] = node('details');
+  elements['spell-components-help'].append(elements['spell-components-label']);
   elements.features.hidden = true;
   elements.skills.hidden = true;
   for (const key of ['character-skills', 'character-features', 'character-notes', 'character-spells']) elements[key] = node();
@@ -1848,6 +1853,36 @@ async function page(query, row = base, error = null, leader = false, authorized 
     spellEls['spell-catalog-search'].handlers.input();
     assert.match(spellEls['spell-catalog-list'].children[0].textContent, /Magic Missile/);
   }
+  const catalogOpener = spellEls['spell-catalog-list'].children[0].children[0];
+  catalogOpener.handlers.click();
+  assert.equal(spellEls['spell-catalog-overview'].hidden, true);
+  assert.equal(spellEls['spell-catalog-detail'].hidden, false);
+  assert.equal(spellEls['spell-catalog-detail-title'].textContent, 'Magic Missile (Magická střela)');
+  assert.equal(spellEls['spell-catalog-detail-title'].focused, true);
+  const catalogSpell = JSON.parse(readFileSync(resolve(__dirname, '../public/spell-catalog.json'), 'utf8')).spells[0];
+  const detailText = spellEls['spell-catalog-detail-content'].textContent;
+  for (const key of ['short_effect_cs', 'casting_time_cs', 'range_cs', 'duration_cs', 'resolution_cs', 'description_cs', 'higher_levels_cs']) {
+    assert.ok(detailText.includes(catalogSpell[key]), key);
+  }
+  assert.match(detailText, /1\. úroveň · Zaklínání/);
+  assert.ok(!detailText.includes('Úroveň:'));
+  assert.ok(!detailText.includes('Škola magie:'));
+  const mechanics = spellEls['spell-catalog-detail-content'].children.find(child => child.className === 'spell-catalog-mechanics');
+  assert.equal(mechanics.children.length, 6);
+  assert.equal(spellEls['spell-components-help'].open, false);
+  assert.match(detailText, /Složky: V, S/);
+  assert.match(detailText, /Koncentrace: Ne/);
+  assert.match(detailText, /Rituál: Ne/);
+  assert.ok(!detailText.includes('Materiální složka:'));
+  assert.equal(spellsPage.writes.length, 0);
+  spellEls['spell-catalog-back'].handlers.click();
+  assert.equal(spellEls['spell-catalog-overview'].hidden, false);
+  assert.equal(spellEls['spell-catalog-search'].value, 'magicka');
+  assert.equal(catalogOpener.focused, true);
+  spellEls['spell-catalog-close'].handlers.click();
+  assert.equal(spellEls['spell-catalog-dialog'].open, false);
+  await spellEls['spell-add-open'].handlers.click();
+  assert.equal(spellEls['spell-catalog-detail'].hidden, true);
   spellEls['spell-catalog-search'].value = 'neexistující';
   spellEls['spell-catalog-search'].handlers.input();
   assert.equal(spellEls['spell-catalog-status'].textContent, 'Žádná kouzla nenalezena');

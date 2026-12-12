@@ -197,11 +197,22 @@
             <dialog id="spell-catalog-dialog" class="spell-slot-adjustments spell-catalog-dialog" aria-labelledby="spell-catalog-title">
               <h3 id="spell-catalog-title">Katalog kouzel</h3>
               <button id="spell-catalog-close" type="button">Zavřít</button>
+              <div id="spell-catalog-overview">
               <label for="spell-catalog-search">Hledat kouzlo</label>
               <input id="spell-catalog-search" type="search" autocomplete="off" placeholder="Anglický nebo český název">
               <p id="spell-catalog-status" role="status" aria-live="polite"></p>
               <ul id="spell-catalog-list" class="spell-catalog-list"></ul>
               <button id="spell-catalog-manual" type="button">Zadat vlastní kouzlo</button>
+              </div>
+              <div id="spell-catalog-detail" hidden>
+                <button id="spell-catalog-back" type="button">Zpět na katalog</button>
+                <h4 id="spell-catalog-detail-title" tabindex="-1"></h4>
+                <div id="spell-catalog-detail-content"></div>
+                <details id="spell-components-help">
+                  <summary title="Vysvětlit složky V/S/M"><span id="spell-components-label"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg></summary>
+                  <ul><li><strong>V – verbální:</strong> musíš pronést magická slova.</li><li><strong>S – somatická:</strong> musíš provést magická gesta.</li><li><strong>M – materiální:</strong> potřebuješ materiální složku uvedenou u kouzla.</li></ul>
+                </details>
+              </div>
             </dialog>
             <dialog id="spell-form-dialog" class="spell-slot-adjustments spell-form-dialog" aria-labelledby="spells-form-title">
               <button id="spell-form-close" class="spell-form-close" type="button" aria-label="Zavřít formulář">×</button>

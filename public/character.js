@@ -618,6 +618,13 @@ function setupSpells(db, character) {
   const catalogSearch = document.querySelector('#spell-catalog-search');
   const catalogList = document.querySelector('#spell-catalog-list');
   const catalogStatus = document.querySelector('#spell-catalog-status');
+  const catalogOverview = document.querySelector('#spell-catalog-overview');
+  const catalogDetail = document.querySelector('#spell-catalog-detail');
+  const catalogDetailTitle = document.querySelector('#spell-catalog-detail-title');
+  const catalogDetailContent = document.querySelector('#spell-catalog-detail-content');
+  const componentsHelp = document.querySelector('#spell-components-help');
+  const componentsLabel = document.querySelector('#spell-components-label');
+  let catalogReturnTarget = null;
   const formDialog = document.querySelector('#spell-form-dialog');
   const formClose = document.querySelector('#spell-form-close');
   const error = document.querySelector('#spells-error');
@@ -635,6 +642,50 @@ function setupSpells(db, character) {
   const spells = () => Array.isArray(character.spells) ? character.spells : [];
   let catalogSpells = null;
   const searchKey = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('cs');
+  function showCatalogDetail(spell, opener) {
+    catalogReturnTarget = opener;
+    catalogOverview.hidden = true;
+    catalogDetail.hidden = false;
+    catalogDetailTitle.textContent = `${spell.english_name} (${spell.czech_name})`;
+    catalogDetailContent.replaceChildren();
+    componentsHelp.open = false;
+    function field(label, value, container = catalogDetailContent) {
+      if (value === undefined || value === null || value === '') return;
+      const paragraph = document.createElement('div');
+      paragraph.className = 'spell-catalog-field';
+      const caption = document.createElement('strong');
+      caption.textContent = `${label}: `;
+      paragraph.append(caption, document.createTextNode(String(value)));
+      container.append(paragraph);
+      return paragraph;
+    }
+    const subtitle = document.createElement('p');
+    subtitle.className = 'spell-catalog-subtitle';
+    subtitle.textContent = [spell.level === 0 ? 'Trik (0. úroveň)' : `${spell.level}. úroveň`, spell.school?.czech_name].filter(Boolean).join(' · ');
+    catalogDetailContent.append(subtitle);
+    field('Účinek', spell.short_effect_cs);
+    const mechanics = document.createElement('div');
+    mechanics.className = 'spell-catalog-mechanics';
+    catalogDetailContent.append(mechanics);
+    field('Seslání', spell.casting_time_cs, mechanics);
+    field('Dosah', spell.range_cs, mechanics);
+    field('Trvání', spell.duration_cs, mechanics);
+    field('Vyhodnocení', spell.resolution_cs, mechanics);
+    const components = spell.components;
+    componentsHelp.hidden = !components;
+    if (components) {
+      const codes = [components.verbal && 'V', components.somatic && 'S', components.material_cs && 'M'].filter(Boolean);
+      componentsLabel.textContent = `Složky: ${codes.join(', ')}`;
+      if (codes.length) catalogDetailContent.append(componentsHelp);
+      field('Materiální složka', components.material_cs);
+    }
+    field('Koncentrace', typeof spell.concentration === 'boolean' ? (spell.concentration ? 'Ano' : 'Ne') : null, mechanics);
+    field('Rituál', typeof spell.ritual === 'boolean' ? (spell.ritual ? 'Ano' : 'Ne') : null, mechanics);
+    field('Podmínky', spell.description_cs);
+    field('Na vyšších úrovních', spell.higher_levels_cs);
+    catalogDialog.scrollTop = 0;
+    catalogDetailTitle.focus();
+  }
   function renderCatalog() {
     catalogList.replaceChildren();
     if (!catalogSpells) return;
@@ -644,11 +695,16 @@ function setupSpells(db, character) {
     catalogStatus.textContent = '';
     for (const spell of matches) {
       const item = document.createElement('li');
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'spell-catalog-open';
       const name = document.createElement('strong');
       const levelLabel = document.createElement('span');
       name.textContent = `${spell.english_name} (${spell.czech_name})`;
       levelLabel.textContent = spell.level === 0 ? 'Trik' : `${spell.level}. úroveň`;
-      item.append(name, levelLabel);
+      open.append(name, levelLabel);
+      open.addEventListener('click', () => showCatalogDetail(spell, open));
+      item.append(open);
       catalogList.append(item);
     }
   }
@@ -744,6 +800,8 @@ function setupSpells(db, character) {
   cancel.addEventListener('click', () => { reset(); formDialog.close(); });
   addOpen.addEventListener('click', async () => {
     if (readOnly) return;
+    catalogOverview.hidden = false;
+    catalogDetail.hidden = true;
     catalogSearch.value = '';
     catalogStatus.textContent = 'Načítám katalog…';
     catalogList.replaceChildren();
@@ -765,6 +823,12 @@ function setupSpells(db, character) {
     }
   });
   catalogSearch.addEventListener('input', renderCatalog);
+  document.querySelector('#spell-catalog-back').addEventListener('click', () => {
+    catalogDetail.hidden = true;
+    catalogOverview.hidden = false;
+    catalogDialog.scrollTop = 0;
+    (catalogReturnTarget ?? catalogSearch).focus();
+  });
   document.querySelector('#spell-catalog-close').addEventListener('click', () => catalogDialog.close());
   document.querySelector('#spell-catalog-manual').addEventListener('click', () => {
     catalogDialog.close();
