@@ -687,6 +687,7 @@ function setupSpells(db, character) {
     }
   }
   const searchKey = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('cs');
+  const czechSpellOrder = new Intl.Collator('cs');
   function recommendationFilter() {
     const { level, class_code: classCode, race_code: race, subrace_code: subrace } = character;
     if (level !== 1) return null;
@@ -723,6 +724,7 @@ function setupSpells(db, character) {
   }
   function renderCatalog() {
     catalogList.replaceChildren();
+    catalogList.scrollTop = 0;
     if (!catalogSpells) return;
     const query = searchKey(catalogSearch.value.trim());
     const recommend = !query && catalogView.value === 'recommended' ? recommendationFilter() : null;
@@ -736,6 +738,8 @@ function setupSpells(db, character) {
       return;
     }
     catalogStatus.textContent = '';
+    matches.sort((a, b) => czechSpellOrder.compare(a.czech_name, b.czech_name)
+      || czechSpellOrder.compare(a.english_name, b.english_name));
     for (const spell of matches) {
       const item = document.createElement('li');
       const open = document.createElement('button');

@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
 const { resolve } = require('node:path');
+const catalogSpell = JSON.parse(readFileSync(resolve(__dirname, '../public/spell-catalog.json'), 'utf8'))
+  .spells.find(spell => spell.id === 'magic-missile');
 const dataSource = readFileSync(resolve(__dirname, '../public/characters.js'), 'utf8').replaceAll('export async', 'async');
 const pageSource = readFileSync(resolve(__dirname, '../public/character.js'), 'utf8')
   .replace("import { loadSpellCatalog, renderSpellCard } from './spell-catalog-card.js';", readFileSync(resolve(__dirname, '../public/spell-catalog-card.js'), 'utf8').replaceAll('export function', 'function'))
@@ -160,7 +162,7 @@ async function page(query, row = base, error = null, leader = false, authorized 
     async fetch(path) {
       assert.equal(path, './spell-catalog.json');
       if (control.catalogError) throw control.catalogError;
-      return { ok: true, async json() { return control.catalog ?? JSON.parse(readFileSync(resolve(__dirname, '../public/spell-catalog.json'), 'utf8')); } };
+      return { ok: true, async json() { return control.catalog ?? { spells: [catalogSpell] }; } };
     },
     setTimeout(callback, ms) { const id = ++timerId; timers.set(id, { callback, at: now + ms }); return id; },
     clearTimeout(id) { timers.delete(id); },
@@ -1863,7 +1865,6 @@ async function page(query, row = base, error = null, leader = false, authorized 
   assert.equal(spellEls['spell-catalog-detail'].hidden, false);
   assert.equal(spellEls['spell-catalog-detail-title'].textContent, 'Magic Missile (Magická střela)');
   assert.equal(spellEls['spell-catalog-detail-title'].focused, true);
-  const catalogSpell = JSON.parse(readFileSync(resolve(__dirname, '../public/spell-catalog.json'), 'utf8')).spells[0];
   const catalogLabels = elements => elements['spell-catalog-list'].children.map(item => item.children[0].children[0].textContent);
   const wizardCatalog = await page(`?character_id=${id}`, { ...base, class_code: 'wizard', level: 1 });
   await wizardCatalog.elements['spell-add-open'].handlers.click();
@@ -1897,11 +1898,11 @@ async function page(query, row = base, error = null, leader = false, authorized 
     [{ class_code: 'fighter', race_code: 'tiefling' }, [1]],
     [{ race_code: 'elf', subrace_code: 'drow' }, [2]],
     [{ race_code: 'gnome', subrace_code: 'forest_gnome' }, [3]],
-    [{ class_code: 'fighter', race_code: 'elf', subrace_code: 'high_elf' }, [2, 3]],
+    [{ class_code: 'fighter', race_code: 'elf', subrace_code: 'high_elf' }, [3, 2]],
     [{ class_code: 'druid', race_code: 'tiefling' }, [1, 4]],
-    [{ class_code: 'wizard' }, [0, 2, 3]],
+    [{ class_code: 'wizard' }, [3, 0, 2]],
     [{ class_code: 'fighter', race_code: 'gnome', subrace_code: 'drow' }, []],
-    [{ class_code: 'wizard', level: 2 }, [0, 1, 2, 3, 4, 5]],
+    [{ class_code: 'wizard', level: 2 }, [1, 3, 0, 2, 4, 5]],
   ]) {
     const view = await page(`?character_id=${id}`, { ...base, level: 1, ...profile });
     view.control.catalog = { spells: testSpells };
@@ -1912,6 +1913,27 @@ async function page(query, row = base, error = null, leader = false, authorized 
     }), JSON.stringify(profile));
     assert.equal(view.writes.length, 0);
   }
+  const sortCatalog = await page(`?character_id=${id}`, { ...base, class_code: 'wizard', level: 1 });
+  sortCatalog.control.catalog = { spells: [
+    testSpell('ivory', 'Test Ivory', 'Iluze', 1, { classes: ['druid'] }),
+    testSpell('cold-z', 'Test Zephyr', 'Chlad', 1, { classes: ['wizard'] }),
+    testSpell('spell', 'Test Spell', 'Čáry', 1, { classes: ['wizard'] }),
+    testSpell('castle', 'Test Castle', 'Hrad', 1, { classes: ['wizard'] }),
+    testSpell('road', 'Test Road', 'Cesta', 1, { classes: ['wizard'] }),
+    testSpell('cold-a', 'Test Air', 'Chlad', 1, { classes: ['wizard'] }),
+  ] };
+  const sorted = sortCatalog.elements;
+  const wizardOrder = ['Test Road (Cesta)', 'Test Spell (Čáry)', 'Test Castle (Hrad)', 'Test Air (Chlad)', 'Test Zephyr (Chlad)'];
+  const fullOrder = [...wizardOrder, 'Test Ivory (Iluze)'];
+  await sorted['spell-add-open'].handlers.click();
+  assert.deepEqual(catalogLabels(sorted), wizardOrder);
+  sorted['spell-catalog-search'].value = 'test';
+  sorted['spell-catalog-search'].handlers.input();
+  assert.deepEqual(catalogLabels(sorted), fullOrder);
+  sorted['spell-catalog-search'].value = '';
+  sorted['spell-catalog-view'].value = 'all';
+  sorted['spell-catalog-view'].handlers.change();
+  assert.deepEqual(catalogLabels(sorted), fullOrder);
   const detailText = spellEls['spell-catalog-detail-content'].textContent;
   for (const key of ['short_effect_cs', 'casting_time_cs', 'range_cs', 'duration_cs', 'resolution_cs', 'description_cs', 'higher_levels_cs']) {
     assert.ok(detailText.includes(catalogSpell[key]), key);
