@@ -346,7 +346,7 @@ function harness(initial, { role = 'player', visible = true } = {}) {
   const slotWait = deferred();
   const spellNodes = Object.fromEntries([
     'game-spells', 'game-spells-restore', 'game-spells-status', 'game-spell-rules', 'game-spell-rules-close',
-    'game-spell-rules-title', 'game-spell-rules-content', 'game-spell-rules-status',
+    'game-spell-rules-title', 'game-spell-rules-content', 'game-spell-rules-status', 'game-spell-guide', 'game-spell-guide-content', 'game-spell-guide-back',
   ].map(id => [id, node()]));
   const dialog = spellNodes['game-spell-rules'];
   dialog.open = false;
@@ -376,7 +376,8 @@ function harness(initial, { role = 'player', visible = true } = {}) {
   const spellEnd = panelSource.indexOf('let openPanel = null;', spellStart);
   assert.ok(spellStart > 0 && spellEnd > spellStart);
   const cardModule = fs.readFileSync('public/spell-catalog-card.js', 'utf8').replaceAll('export function', 'function');
-  vm.runInContext(cardModule + '\n' + panelSource.slice(spellStart, spellEnd) + '\nsetupSpells(db, character);', spellContext);
+  const guideModule = fs.readFileSync('public/spell-card-guide.js', 'utf8').replaceAll('export function', 'function');
+  vm.runInContext(guideModule + '\n' + cardModule + '\n' + panelSource.slice(spellStart, spellEnd) + '\nsetupSpells(db, character);', spellContext);
   const [missile, missing] = spellGroups.get(1);
   const [toggle, note, rules] = missile.children;
   assert.equal(rules.textContent, 'Pravidla');
@@ -389,9 +390,26 @@ function harness(initial, { role = 'player', visible = true } = {}) {
   catalogOffline = false;
   await rules.click();
   assert.equal(spellNodes['game-spell-rules-title'].textContent, 'Magic Missile (Magická střela)');
-  const help = spellNodes['game-spell-rules-content'].children.find(child => child.className === 'spell-components-help');
-  assert.equal(help.children[0].children[0].textContent, 'Složky: V, S');
-  assert.equal(help.children[1].children.length, 3);
+  const help = spellNodes['game-spell-rules-content'].children.find(child => child.className === 'spell-card-guide-open');
+  const cardChildren = [...spellNodes['game-spell-rules-content'].children];
+  help.click();
+  assert.equal(spellNodes['game-spell-guide'].hidden, false);
+  assert.equal(spellNodes['game-spell-rules-content'].hidden, true);
+  assert.equal((spellNodes['game-spell-guide-content'].innerHTML.match(/<details>/g) || []).length, 13);
+  assert.ok(!spellNodes['game-spell-guide-content'].innerHTML.includes('<details open'));
+  spellNodes['game-spell-guide-back'].click();
+  assert.equal(spellDocument.activeElement, help);
+  assert.deepEqual(spellNodes['game-spell-rules-content'].children, cardChildren);
+  help.click();
+  let prevented = false;
+  dialog.handlers.cancel({ preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(dialog.open, true);
+  assert.equal(spellNodes['game-spell-guide'].hidden, true);
+  help.click();
+  spellNodes['game-spell-rules-close'].click();
+  assert.equal(dialog.open, true);
+  assert.equal(spellDocument.activeElement, help);
   dialog.close();
   assert.equal(spellDocument.activeElement, rules);
   assert.equal(note.hidden, false);

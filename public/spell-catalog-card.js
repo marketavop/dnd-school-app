@@ -23,7 +23,7 @@ export function loadSpellCatalog() {
   return catalogLoad;
 }
 
-export function renderSpellCard(spell, catalogDetailTitle, catalogDetailContent) {
+export function renderSpellCard(spell, catalogDetailTitle, catalogDetailContent, onGuideOpen) {
   catalogDetailTitle.textContent = `${spell.english_name} (${spell.czech_name})`;
   catalogDetailContent.replaceChildren();
   function field(label, value, container = catalogDetailContent) {
@@ -38,8 +38,16 @@ export function renderSpellCard(spell, catalogDetailTitle, catalogDetailContent)
   }
   const subtitle = document.createElement('p');
   subtitle.className = 'spell-catalog-subtitle';
-  subtitle.textContent = [spell.level === 0 ? 'Trik (0. úroveň)' : `${spell.level}. úroveň`, spell.school?.czech_name].filter(Boolean).join(' · ');
+  subtitle.textContent = [spell.level === 0 ? 'Trik' : `${spell.level}. úroveň`, spell.school?.czech_name].filter(Boolean).join(' · ');
   catalogDetailContent.append(subtitle);
+  const guide = document.createElement('button');
+  guide.type = 'button';
+  guide.className = 'spell-card-guide-open';
+  guide.setAttribute('aria-haspopup', 'dialog');
+  guide.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg>';
+  guide.append(document.createTextNode('Jak číst kartu kouzla'));
+  guide.addEventListener('click', () => onGuideOpen?.(guide));
+  catalogDetailContent.append(guide);
   field('Účinek', spell.short_effect_cs);
   const mechanics = document.createElement('div');
   mechanics.className = 'spell-catalog-mechanics';
@@ -51,7 +59,7 @@ export function renderSpellCard(spell, catalogDetailTitle, catalogDetailContent)
   const components = spell.components;
   if (components) {
     const codes = [components.verbal && 'V', components.somatic && 'S', components.material_cs && 'M'].filter(Boolean);
-    if (codes.length) catalogDetailContent.append(renderComponentsHelp(codes));
+    field('Složky', codes.join(', '));
     field('Materiální složka', components.material_cs);
   }
   field('Koncentrace', typeof spell.concentration === 'boolean' ? (spell.concentration ? 'Ano' : 'Ne') : null, mechanics);
@@ -60,31 +68,3 @@ export function renderSpellCard(spell, catalogDetailTitle, catalogDetailContent)
   field('Na vyšších úrovních', spell.higher_levels_cs);
 }
 
-function renderComponentsHelp(codes) {
-  const details = document.createElement('details');
-  details.className = 'spell-components-help';
-  details.open = false;
-  const summary = document.createElement('summary');
-  summary.title = 'Vysvětlit složky V/S/M';
-  const label = document.createElement('span');
-  label.className = 'spell-components-label';
-  label.textContent = `Složky: ${codes.join(', ')}`;
-  const icon = document.createElement('span');
-  icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg>';
-  summary.append(label, icon);
-  const explanations = document.createElement('ul');
-  for (const [heading, text] of [
-    ['V – verbální:', 'musíš pronést magická slova.'],
-    ['S – somatická:', 'musíš provést magická gesta.'],
-    ['M – materiální:', 'potřebuješ materiální složku uvedenou u kouzla.'],
-  ]) {
-    const item = document.createElement('li');
-    const caption = document.createElement('strong');
-    caption.textContent = heading;
-    item.append(caption, document.createTextNode(' ' + text));
-    explanations.append(item);
-  }
-  details.append(summary, explanations);
-  return details;
-}

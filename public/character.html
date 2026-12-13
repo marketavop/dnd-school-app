@@ -203,11 +203,10 @@
               </header>
               <p id="spell-rules-status" role="status" hidden></p>
               <div id="spell-catalog-overview">
-              <label for="spell-catalog-view">Zobrazit</label>
-              <select id="spell-catalog-view">
-                <option value="recommended">Doporučená</option>
-                <option value="all">Všechna kouzla</option>
-              </select>
+              <div class="spell-catalog-filters">
+                <fieldset id="spell-catalog-view"><legend>Zobrazit</legend></fieldset>
+                <fieldset id="spell-catalog-level"><legend>Úroveň</legend></fieldset>
+              </div>
               <label for="spell-catalog-search">Hledat v celém katalogu</label>
               <input id="spell-catalog-search" type="search" autocomplete="off" placeholder="Anglický nebo český název">
               <p id="spell-catalog-status" role="status" aria-live="polite"></p>
@@ -447,6 +446,7 @@
             <li hidden><button id="study-guide-skills" type="button" data-study-guide-topic="skills" data-study-guide-section="skills" aria-controls="study-guide-mechanic-skills"><span class="study-guide-topic-label">Dovednosti a zdatnost <span class="term-english">(Skills &amp; Proficiency)</span></span><span aria-hidden="true">→</span></button></li>
             <li hidden><button id="study-guide-features" type="button" data-study-guide-topic="features" data-study-guide-section="features" aria-controls="study-guide-mechanic-features"><span class="study-guide-topic-label">Schopnosti <span class="term-english">(Features)</span></span><span aria-hidden="true">→</span></button></li>
             <li hidden><button id="study-guide-spells" type="button" data-study-guide-topic="spells" data-study-guide-section="spells" aria-controls="study-guide-mechanic-spells"><span class="study-guide-topic-label">Spell slots (Kouzelné pozice)</span><span aria-hidden="true">→</span></button></li>
+            <li hidden><button id="study-guide-spell-card" type="button" data-study-guide-topic="spell-card" data-study-guide-section="spells" aria-controls="study-guide-mechanic-spell-card"><span class="study-guide-topic-label">Jak číst kartu kouzla</span><span aria-hidden="true">→</span></button></li>
           </ul>
           </section>
         </section>
@@ -762,6 +762,10 @@
               <p>Mít volný spell slot ještě automaticky neznamená, že můžeš seslat jakékoli kouzlo. Musíš také dané kouzlo znát nebo mít připravené podle pravidel svého povolání.</p>
               <p>Existují i zvláštní způsoby sesílání bez spotřebování slotu, například některé rituály. Ty ti podle potřeby vysvětlí PJ.</p>
             </details>
+          </article>
+          <article id="study-guide-mechanic-spell-card" class="spell-card-guide-content" aria-labelledby="study-guide-spell-card-title" hidden>
+            <h3 id="study-guide-spell-card-title" tabindex="-1">Jak číst kartu kouzla</h3>
+            <div id="study-guide-spell-card-content"></div>
           </article>
           </section>
           <section class="study-guide-classes" aria-label="Povolání">

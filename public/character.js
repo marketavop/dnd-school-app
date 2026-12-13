@@ -618,6 +618,24 @@ function setupSpells(db, character) {
   const catalogDialog = document.querySelector('#spell-catalog-dialog');
   const catalogSearch = document.querySelector('#spell-catalog-search');
   const catalogView = document.querySelector('#spell-catalog-view');
+  const catalogLevel = document.querySelector('#spell-catalog-level');
+  let catalogViewValue = 'all';
+  let catalogLevelValue = 'all';
+  function radioChoices(group, legend, choices, selected) {
+    const caption = document.createElement('legend');
+    caption.textContent = legend;
+    group.replaceChildren(caption);
+    for (const [value, text] of choices) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = group.id;
+      input.value = value;
+      input.checked = value === selected;
+      label.append(input, document.createTextNode(text));
+      group.append(label);
+    }
+  }
   const catalogList = document.querySelector('#spell-catalog-list');
   const catalogStatus = document.querySelector('#spell-catalog-status');
   const catalogOverview = document.querySelector('#spell-catalog-overview');
@@ -718,7 +736,9 @@ function setupSpells(db, character) {
     catalogReturnTarget = opener;
     catalogOverview.hidden = true;
     catalogDetail.hidden = false;
-    renderSpellCard(spell, catalogDetailTitle, catalogDetailContent);
+    renderSpellCard(spell, catalogDetailTitle, catalogDetailContent, opener => {
+      document.dispatchEvent(new CustomEvent('spell-card-guide-open', { detail: { opener } }));
+    });
     catalogDialog.scrollTop = 0;
     catalogDetailTitle.focus();
   }
@@ -727,10 +747,11 @@ function setupSpells(db, character) {
     catalogList.scrollTop = 0;
     if (!catalogSpells) return;
     const query = searchKey(catalogSearch.value.trim());
-    const recommend = !query && catalogView.value === 'recommended' ? recommendationFilter() : null;
-    const matches = catalogSpells.filter(spell => recommend
+    const recommend = !query && catalogViewValue === 'recommended' ? recommendationFilter() : null;
+    const matches = catalogSpells.filter(spell =>
+      (catalogLevelValue === 'all' || spell.level === Number(catalogLevelValue)) && (recommend
       ? recommend(spell)
-      : searchKey(`${spell.english_name} ${spell.czech_name}`).includes(query));
+      : searchKey(`${spell.english_name} ${spell.czech_name}`).includes(query)));
     if (!matches.length) {
       catalogStatus.textContent = recommend
         ? 'Pro tuto postavu zatím nemáme doporučená kouzla. Vyber „Všechna kouzla“.'
@@ -738,21 +759,31 @@ function setupSpells(db, character) {
       return;
     }
     catalogStatus.textContent = '';
-    matches.sort((a, b) => czechSpellOrder.compare(a.czech_name, b.czech_name)
+    matches.sort((a, b) => a.level - b.level || czechSpellOrder.compare(a.czech_name, b.czech_name)
       || czechSpellOrder.compare(a.english_name, b.english_name));
+    let groupLevel = null;
+    let groupList = null;
     for (const spell of matches) {
+      if (spell.level !== groupLevel) {
+        groupLevel = spell.level;
+        const group = document.createElement('li');
+        group.className = 'spell-catalog-group';
+        const heading = document.createElement('h4');
+        heading.textContent = spell.level === 0 ? 'Triky' : `Kouzla ${spell.level}. úrovně`;
+        groupList = document.createElement('ul');
+        group.append(heading, groupList);
+        catalogList.append(group);
+      }
       const item = document.createElement('li');
       const open = document.createElement('button');
       open.type = 'button';
       open.className = 'spell-catalog-open';
       const name = document.createElement('strong');
-      const levelLabel = document.createElement('span');
       name.textContent = `${spell.english_name} (${spell.czech_name})`;
-      levelLabel.textContent = spell.level === 0 ? 'Trik' : `${spell.level}. úroveň`;
-      open.append(name, levelLabel);
+      open.append(name);
       open.addEventListener('click', () => showCatalogDetail(spell, open));
       item.append(open);
-      catalogList.append(item);
+      groupList.append(item);
     }
   }
   function reset() {
@@ -873,20 +904,39 @@ function setupSpells(db, character) {
     if (readOnly) return;
     if (catalogDialog.open || formDialog.open) return;
     catalogSearch.value = '';
-    catalogView.value = recommendationFilter() ? 'recommended' : 'all';
+    catalogViewValue = recommendationFilter() ? 'recommended' : 'all';
+    catalogLevelValue = 'all';
+    radioChoices(catalogView, 'Zobrazit', [['recommended', 'Doporučená'], ['all', 'Všechna']], catalogViewValue);
     catalogStatus.textContent = 'Načítám katalog…';
     catalogList.replaceChildren();
     const visit = openSpellDialog();
-    if (catalogSpells) { renderCatalog(); return; }
+    if (catalogSpells) { populateCatalogLevels(); renderCatalog(); return; }
     try {
       catalogSpells = await loadSpellCatalog();
-      if (catalogDialog.open && catalogVisit === visit) renderCatalog();
+      if (catalogDialog.open && catalogVisit === visit) {
+        populateCatalogLevels();
+        renderCatalog();
+      }
     } catch {
       if (catalogDialog.open && catalogVisit === visit) catalogStatus.textContent = 'Katalog se nepodařilo načíst. Vlastní kouzlo můžeš zadat ručně.';
     }
   });
   catalogSearch.addEventListener('input', renderCatalog);
-  catalogView.addEventListener('change', renderCatalog);
+  catalogView.addEventListener('change', event => {
+    catalogViewValue = event.target.value;
+    renderCatalog();
+  });
+  catalogLevel.addEventListener('change', event => {
+    catalogLevelValue = event.target.value;
+    renderCatalog();
+  });
+  function populateCatalogLevels() {
+    const levels = [...new Set(catalogSpells.map(spell => spell.level))].sort((a, b) => a - b);
+    radioChoices(catalogLevel, 'Úroveň', [
+      ['all', 'Vše'],
+      ...levels.map(level => [String(level), level === 0 ? 'Triky' : `${level}. úroveň`]),
+    ], catalogLevelValue);
+  }
   function showCatalogOverview() {
     catalogDetail.hidden = true;
     catalogOverview.hidden = false;

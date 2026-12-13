@@ -4,6 +4,7 @@ import { SKILLS, abilityValues, skillValues, validHpDelta, adjustedHp } from './
 import { gameUser } from './navigation.js';
 import { renderSpellGroups } from './spell-groups.js';
 import { loadSpellCatalog, renderSpellCard, validSpellCatalogId } from './spell-catalog-card.js';
+import { renderSpellCardGuide } from './spell-card-guide.js';
 import { restoreAllSpellSlots, serializeSpellSlotState, spellSlotStateFromRecord } from './spell-slots.js';
 import { inventoryItemDetails, setupInventoryItemForm } from './inventory-items.js';
 
@@ -537,8 +538,26 @@ function setupSpells(db, character) {
   const rulesStatus = $('game-spell-rules-status');
   const rulesTitle = $('game-spell-rules-title');
   const rulesContent = $('game-spell-rules-content');
+  const guidePanel = $('game-spell-guide');
+  const guideContent = $('game-spell-guide-content');
+  const guideBack = $('game-spell-guide-back');
+  let guideOpener = null;
+  function closeGuide() {
+    guidePanel.hidden = true;
+    rulesTitle.hidden = rulesContent.hidden = false;
+    rulesDialog.scrollTop = guideScrollTop;
+    guideOpener?.focus({ preventScroll: true });
+  }
+  let guideScrollTop = 0;
+  guideBack.addEventListener('click', closeGuide);
+  rulesDialog.addEventListener('cancel', event => {
+    if (!guidePanel.hidden) { event.preventDefault(); closeGuide(); }
+  });
   let rulesVisit = null;
-  rulesClose.addEventListener('click', () => rulesDialog.close());
+  rulesClose.addEventListener('click', () => {
+    if (!guidePanel.hidden) closeGuide();
+    else rulesDialog.close();
+  });
   rulesDialog.addEventListener('close', () => {
     if (rulesDialog.open || !rulesVisit) return;
     const { opener } = rulesVisit;
@@ -553,6 +572,8 @@ function setupSpells(db, character) {
     rulesStatus.hidden = false;
     rulesStatus.textContent = 'Načítám pravidla kouzla…';
     rulesTitle.hidden = true;
+    guidePanel.hidden = true;
+    rulesContent.hidden = false;
     rulesContent.replaceChildren();
     rulesDialog.showModal();
     rulesDialog.scrollTop = 0;
@@ -565,7 +586,15 @@ function setupSpells(db, character) {
         rulesStatus.textContent = 'Pravidla tohoto kouzla v katalogu chybí.';
         return;
       }
-      renderSpellCard(entry, rulesTitle, rulesContent);
+      renderSpellCard(entry, rulesTitle, rulesContent, opener => {
+        guideOpener = opener;
+        guideScrollTop = rulesDialog.scrollTop;
+        renderSpellCardGuide(guideContent);
+        rulesTitle.hidden = rulesContent.hidden = true;
+        guidePanel.hidden = false;
+        rulesDialog.scrollTop = 0;
+        guideBack.focus();
+      });
       rulesStatus.hidden = true;
       rulesTitle.hidden = false;
       rulesTitle.focus();

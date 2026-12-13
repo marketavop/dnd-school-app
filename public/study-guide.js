@@ -1,3 +1,4 @@
+import { renderSpellCardGuide } from './spell-card-guide.js';
 // Local presentation only: never replace the card DOM or change its editor/tab state.
 const trigger = document.querySelector('#supplementary-info');
 const dialog = document.querySelector('#study-guide');
@@ -17,6 +18,7 @@ const categoryTitles = {
   mechanics: 'Mechaniky',
 };
 let selectedTopic;
+let cardGuideOpener = null;
 let selectedCategory = defaultCategory;
 const content = dialog.querySelector('.study-guide-content');
 const mechanicsTab = document.querySelector('#study-guide-category-mechanics');
@@ -83,6 +85,9 @@ for (const topic of topics) {
     back.textContent = `← Zpět na ${categoryTitles[category].toLocaleLowerCase('cs')}`;
     detailCategory.textContent = `${categoryTitles[category]} · D&D 5e (2014)`;
     content.scrollTop = 0;
+    if (topic.dataset.studyGuideTopic === 'spell-card') {
+      renderSpellCardGuide(document.querySelector('#study-guide-spell-card-content'));
+    }
     document.querySelector(`#study-guide-${topic.dataset.studyGuideTopic}-title`).focus({ preventScroll: true });
   });
 }
@@ -105,7 +110,19 @@ back.addEventListener('click', () => {
 });
 document.querySelector('#study-guide-close').addEventListener('click', () => dialog.close());
 // Native modal behavior handles Escape and keeps keyboard focus inside the dialog.
-dialog.addEventListener('close', () => trigger.focus({ preventScroll: true }));
+dialog.addEventListener('close', () => {
+  const target = cardGuideOpener ?? trigger;
+  cardGuideOpener = null;
+  target.focus({ preventScroll: true });
+});
+document.addEventListener?.('spell-card-guide-open', event => {
+  const topic = topics.find(item => item.dataset.studyGuideTopic === 'spell-card');
+  if (!topic || topic.closest('li').hidden) return;
+  cardGuideOpener = event.detail.opener;
+  cardGuideOpener.focus({ preventScroll: true });
+  if (!dialog.open) dialog.showModal();
+  topic.click();
+});
 
 function applyMechanicVisibility(rows) {
   const visible = new Set(rows.filter(row => row?.is_visible === true).map(row => row.section_id));

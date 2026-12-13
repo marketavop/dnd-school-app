@@ -233,8 +233,8 @@ for (const phrase of ['12 + oprava Odolnosti', '1k12', 'lehké a střední zbroj
   'bodnému, drtivému a sečnému zranění', 'důkladný odpočinek', '10 + oprava Obratnosti (DEX) + oprava Odolnosti (CON)',
   'obouruční sekera', 'čtyři oštěpy']) assert.ok(barbar.includes(phrase), phrase);
 const backgrounds = ['acolyte', 'charlatan', 'criminal', 'entertainer', 'folk-hero', 'guild-artisan', 'hermit', 'noble', 'outlander', 'sage', 'sailor', 'soldier', 'urchin'];
-const mechanics = ['abilities', 'skills', 'features', 'spells'];
-const mechanicTopics = ['abilities', 'proficiency-bonus', 'skills', 'features', 'spells'];
+const mechanics = ['abilities', 'skills', 'features', 'spells', 'spell-card'];
+const mechanicTopics = ['abilities', 'proficiency-bonus', 'skills', 'features', 'spells', 'spell-card'];
 const categories = ['levels', 'races', 'classes', 'backgrounds', 'mechanics'];
 const classLabels = {
   barbarian: 'Barbar (Barbarian)', bard: 'Bard (Bard)', cleric: 'Klerik (Cleric)', druid: 'Druid (Druid)',
@@ -320,7 +320,7 @@ const proficiencyBonusArticle = html.match(/<article id="study-guide-mechanic-pr
 assert.match(proficiencyBonusArticle,/17\.–20\.<\/td><td>\+6/);
 assert.match(proficiencyBonusArticle, /<h3[^>]*>Bonus zdatnosti/);
 const mechanicArticles = [...html.matchAll(/<article id="study-guide-mechanic-([^\"]+)"[^>]*>([\s\S]*?)<\/article>/g)];
-assert.deepEqual(mechanicArticles.map(match => match[1]), ['abilities', 'skills', 'proficiency-bonus', 'features', 'spells']);
+assert.deepEqual(mechanicArticles.map(match => match[1]), ['abilities', 'skills', 'proficiency-bonus', 'features', 'spells', 'spell-card']);
 const skillArticle = mechanicArticles.find(match=>match[1]==='skills')[2];
 const skillOverview = skillArticle.match(/<h4>Přehled všech 18 dovedností<\/h4>([\s\S]*?)<h4>Zdatnost \(Proficiency\)/)[1];
 assert.equal((skillOverview.match(/<strong>[^<]+\([A-Za-z ]+\):<\/strong>/g)||[]).length,18);
@@ -338,7 +338,7 @@ assert.match(paladin, /Kamarádovi zbývají jen 2 HP.*obnovíš mu 3 HP.*Teď m
 assert.match(paladin, /vyžaduje akci.*Nejde o bonusovou akci ani o seslání kouzla/);
 assert.equal((html.match(/data-study-guide-topic="proficiency-bonus"/g)||[]).length,1);
 for (const [, id, body] of mechanicArticles) {
-  if (!['abilities', 'proficiency-bonus', 'skills'].includes(id)) assert.match(body, id === 'spells' ? /<details><summary>Jak fungují úrovně\?<\/summary>/ : /<details><summary>Podrobnosti<\/summary>/, `${id}: collapsible details`);
+  if (!['abilities', 'proficiency-bonus', 'skills', 'spell-card'].includes(id)) assert.match(body, id === 'spells' ? /<details><summary>Jak fungují úrovně\?<\/summary>/ : /<details><summary>Podrobnosti<\/summary>/, `${id}: collapsible details`);
 }
 const skillsMechanic = mechanicArticles.find(match => match[1] === 'skills')[2];
 assert.doesNotMatch(skillsMechanic, /<details|<summary|Co znamená 18 Dovedností/);
@@ -396,7 +396,7 @@ for (const [, id, topic, target] of buttons) {
   button.dataset = { studyGuideTopic: topic };
   const category = categories.find(category => html.match(new RegExp(`<section id="study-guide-${category}-panel"[^>]*>([\\s\\S]*?)</section>`))[1]
     .includes(`id="${id}"`));
-  if (mechanics.includes(topic)) button.dataset.studyGuideSection = topic;
+  if (mechanics.includes(topic)) button.dataset.studyGuideSection = topic === 'spell-card' ? 'spells' : topic;
   button.getAttribute = name => name === 'aria-controls' ? target : null;
   button.topicParent = { hidden: category === 'mechanics' };
   button.closest = selector => selector === 'li' ? button.topicParent : get(`study-guide-${category}-panel`);
@@ -405,7 +405,7 @@ for (const [, id, topic] of contextualLinks) {
   const link = get(id);
   link.dataset = { studyGuideOpenTopic: topic };
 }
-vm.runInNewContext(readFileSync(resolve(__dirname, '../public/study-guide.js'), 'utf8'), { document });
+vm.runInNewContext(readFileSync(resolve(__dirname, '../public/study-guide.js'), 'utf8').replace("import { renderSpellCardGuide } from './spell-card-guide.js';", readFileSync(resolve(__dirname, '../public/spell-card-guide.js'), 'utf8').replaceAll('export function', 'function')), { document });
 const click = id => get(id).handlers.click();
 click('supplementary-info');
 assert.equal(get('study-guide').open, true);
@@ -538,4 +538,28 @@ assert.equal(get('study-guide-levels-panel').hidden, false);
 // tab, navigation or storage dependencies are supplied to its execution context.
 assert.ok([...elements.keys()].every(key => key.includes('study-guide') || key === '#supplementary-info'
   || contextualLinks.some(([, id]) => key === `#${id}`)));
+
+// Shared card topic is complete, read-only and follows the spells visibility.
+const contentSource = readFileSync(resolve(__dirname, '../public/spell-card-guide.js'), 'utf8');
+const contentHtml = JSON.parse(contentSource.match(/const spellCardGuideHtml = (.*);/)[1]);
+assert.equal((contentHtml.match(/<details>/g) || []).length, 13);
+assert.equal((contentHtml.match(/<summary>/g) || []).length, 13);
+assert.doesNotMatch(contentHtml, /<details open|<script|<input|<button/);
+for (const phrase of ['Spell Level', 'Schools of Magic', 'Spell Attack', 'Saving Throw', 'Spellcasting Focus', '100 GP', '1 000 GP', '10 minut', '8 + bonus zdatnosti', 'SO 12', 'Thaumaturgy', 'Goodberry', 'Identify', 'Awaken']) assert.ok(contentHtml.includes(phrase), phrase);
+document.dispatchEvent({type:'study-guide-section-visibility', detail:[{section_id:'spells',is_visible:true}]});
+const helpOpener = { focus() { focused = this; } };
+document.dispatchEvent({type:'spell-card-guide-open',detail:{opener:helpOpener}});
+assert.equal(get('study-guide-mechanic-spell-card').hidden, false);
+assert.equal(get('study-guide-overview').hidden, true);
+assert.equal(get('study-guide-spell-card-content').innerHTML, contentHtml);
+click('study-guide-close');
+assert.equal(focused, helpOpener);
+get('study-guide-spell-card-content').innerHTML = 'previous expanded content';
+document.dispatchEvent({type:'spell-card-guide-open',detail:{opener:helpOpener}});
+assert.equal(get('study-guide-spell-card-content').innerHTML, contentHtml);
+click('study-guide-close');
+document.dispatchEvent({type:'study-guide-section-visibility',detail:[]});
+document.dispatchEvent({type:'spell-card-guide-open',detail:{opener:helpOpener}});
+assert.equal(get('study-guide').open, false);
+
 console.log('PASS: default Levels, original topics and visibility, contextual spell help, keyboard navigation, focus restoration and DOM isolation');
